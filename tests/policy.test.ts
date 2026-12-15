@@ -9,8 +9,9 @@ const policy: PolicyRecord = {
   approvalThresholdCents: 5_000,
   alwaysRequireApproval: false,
   allowedScopes: ['query', 'read', 'write'],
+  scopeRules: {},
 }
-const req = (amountCents: number, scopes: string[] = ['read']) => ({ action: 'a', amountCents, scopes, params: null })
+const req =(amountCents: number, scopes: string[] = ['read']) => ({ action: 'a', amountCents, scopes, params: null })
 
 describe('evaluate (pure decision function)', () => {
   it('allows an action within every limit', () => {
@@ -44,6 +45,62 @@ describe('evaluate (pure decision function)', () => {
   })
 })
 
+describe('approval rules per action type (scope)', () => {
+  // A FloodOS-style agent: physical actuation always needs a person, small
+  // purchases go through, reads never wait. Hard limits still apply to all.
+  const ops: PolicyRecord = {
+    ...policy,
+    approvalThresholdCents: 5_000,
+    allowedScopes: ['pump', 'purchase', 'read'],
+    scopeRules: {
+      pump: { approval: 'always' },
+      purchase: { approval: 'over', thresholdCents: 20_00 },
+      read: { approval: 'never' },
+    },
+  }
+
+  it('holds an "always" scope even at zero cost', () => {
+    expect(evaluate(ops, req(0, ['pump']), 0)).toMatchObject({ decision: 'REQUIRES_APPROVAL', rule: 'approval' })
+  })
+
+  it('uses the scope threshold instead of the agent-wide one', () => {
+    expect(evaluate(ops, req(1_500, ['purchase']), 0).decision).toBe('ALLOWED')
+    expect(evaluate(ops, req(2_500, ['purchase']), 0)).toMatchObject({ decision: 'REQUIRES_APPROVAL', rule: 'approval' })
+  })
+
+  it('lets a "never" scope through without approval, even above the agent-wide threshold', () => {
+    expect(evaluate(ops, req(7_500, ['read']), 0).decision).toBe('ALLOWED')
+  })
+
+  it('applies the strictest rule when a request spans several scopes', () => {
+    expect(evaluate(ops, req(0, ['read', 'pump']), 0).decision).toBe('REQUIRES_APPROVAL')
+    expect(evaluate(ops, req(2_500, ['read', 'purchase']), 0).decision).toBe('REQUIRES_APPROVAL')
+  })
+
+  it('falls back to the agent-wide rule for scopes without their own rule', () => {
+    const partial: PolicyRecord = { ...ops, allowedScopes: ['pump', 'write'], scopeRules: { pump: { approval: 'always' } } }
+    expect(evaluate(partial, req(7_500, ['write']), 0).decision).toBe('REQUIRES_APPROVAL') // agent threshold $50
+    expect(evaluate(partial, req(2_500, ['write']), 0).decision).toBe('ALLOWED')
+    expect(evaluate({ ...partial, alwaysRequireApproval: true }, req(0, ['write']), 0).decision).toBe('REQUIRES_APPROVAL')
+  })
+
+  it('never relaxes hard limits: caps, allow-list and rolling window still block first', () => {
+    expect(evaluate(ops, req(15_000, ['read']), 0)).toMatchObject({ decision: 'BLOCKED', rule: 'per_action_cap' })
+    expect(evaluate(ops, req(0, ['read', 'delete']), 0)).toMatchObject({ decision: 'BLOCKED', rule: 'scope' })
+    expect(evaluate(ops, req(4_500, ['read']), 18_000)).toMatchObject({ decision: 'BLOCKED', rule: 'window_cap' })
+  })
+
+  it('release (skipApproval) is unaffected by scope rules but re-checks hard limits', () => {
+    expect(evaluate(ops, req(0, ['pump']), 0, true).decision).toBe('ALLOWED')
+    expect(evaluate(ops, req(4_500, ['pump']), 18_000, true)).toMatchObject({ decision: 'BLOCKED', rule: 'window_cap' })
+  })
+
+  it('behaves exactly as before when no scope rules are set', () => {
+    expect(evaluate(policy, req(7_500), 0).decision).toBe('REQUIRES_APPROVAL')
+    expect(evaluate(policy, req(2_500), 0).decision).toBe('ALLOWED')
+  })
+})
+
 describe('input validation', () => {
   it('parses dollars to integer cents and defaults the window', () => {
     expect(parsePolicy({ spendingCap: 100.5, approvalThreshold: 50, allowedScopes: ['b', 'a', 'a'] })).toEqual({
@@ -53,7 +110,31 @@ describe('input validation', () => {
       approvalThresholdCents: 5_000,
       alwaysRequireApproval: false,
       allowedScopes: ['a', 'b'],
+      scopeRules: {},
     })
+  })
+
+  it('parses scope rules, with thresholds in dollars', () => {
+    const p = parsePolicy({
+      perActionCap: 500,
+      allowedScopes: ['pump', 'purchase', 'read'],
+      scopeRules: { pump: { approval: 'always' }, purchase: { approval: 'over', threshold: 200 }, read: { approval: 'never' } },
+    })
+    expect(p.scopeRules).toEqual({
+      pump: { approval: 'always' },
+      purchase: { approval: 'over', thresholdCents: 20_000 },
+      read: { approval: 'never' },
+    })
+  })
+
+  it('rejects malformed scope rules', () => {
+    const base = { perActionCap: 500, allowedScopes: ['pump'] }
+    expect(() => parsePolicy({ ...base, scopeRules: [] })).toThrow(ValidationError)
+    expect(() => parsePolicy({ ...base, scopeRules: { pump: { approval: 'sometimes' } } })).toThrow(ValidationError)
+    expect(() => parsePolicy({ ...base, scopeRules: { pump: { approval: 'over' } } })).toThrow(ValidationError) // threshold missing
+    expect(() => parsePolicy({ ...base, scopeRules: { pump: { approval: 'over', threshold: -1 } } })).toThrow(ValidationError)
+    // a rule for a scope the agent is not allowed to use is a configuration mistake, not a silent no-op
+    expect(() => parsePolicy({ ...base, scopeRules: { wire: { approval: 'never' } } })).toThrow(ValidationError)
   })
 
   it('rejects malformed policies and actions', () => {

@@ -2,6 +2,9 @@
 
 export type Decision = 'ALLOWED' | 'BLOCKED' | 'REQUIRES_APPROVAL'
 
+/** Approval rule for one action type (scope). Thresholds are in dollars. */
+export type ScopeRule = { approval: 'always' } | { approval: 'never' } | { approval: 'over'; threshold: number }
+
 export interface Policy {
   perActionCap: number
   windowCap?: number
@@ -9,6 +12,8 @@ export interface Policy {
   approvalThreshold?: number | null
   alwaysRequireApproval?: boolean
   allowedScopes: string[]
+  /** Per-type approval rules, overriding the agent-wide rule for that scope. Keys must be in allowedScopes. */
+  scopeRules?: Record<string, ScopeRule>
 }
 
 export interface PolicyView extends Required<Omit<Policy, 'approvalThreshold'>> {

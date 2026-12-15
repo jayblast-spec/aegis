@@ -394,3 +394,69 @@ describe('decision log', () => {
     }
   })
 })
+
+describe('approval rules per action type (scope rules)', () => {
+  // The shape a FloodOS-style operations agent uses; any agent can do the same.
+  const OPS = {
+    perActionCap: 500,
+    windowCap: 2000,
+    approvalThreshold: 100,
+    allowedScopes: ['pump', 'purchase', 'read'],
+    scopeRules: { pump: { approval: 'always' }, purchase: { approval: 'over', threshold: 200 }, read: { approval: 'never' } },
+  }
+
+  it('stores, returns and enforces per-type rules through the public API', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey, OPS)
+
+    const read = await call(policies.GET(request('GET', `/api/policies?agentId=${a.id}`, o.ownerKey)))
+    expect(read.status).toBe(200)
+    expect(read.body.policy.scopeRules).toEqual(OPS.scopeRules)
+
+    const pump = await enforce(a.key, { action: 'start_pump', cost: 0, scopes: ['pump'], params: { zone: 'VING1' } })
+    expect(pump.status).toBe(202)
+    expect(pump.body.reason).toContain('"pump"')
+
+    expect((await enforce(a.key, { action: 'buy_sandbags', cost: 150, scopes: ['purchase'] })).status).toBe(200)
+    expect((await enforce(a.key, { action: 'buy_generator', cost: 250, scopes: ['purchase'] })).status).toBe(202)
+    // "never" lets reads through even above the agent-wide $100 threshold
+    expect((await enforce(a.key, { action: 'read_gauge', cost: 150, scopes: ['read'] })).status).toBe(200)
+    // strictest rule wins across scopes
+    expect((await enforce(a.key, { action: 'read_and_pump', cost: 0, scopes: ['read', 'pump'] })).status).toBe(202)
+  })
+
+  it('still blocks on hard limits and releases a held "always" action only once', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey, OPS)
+    expect((await enforce(a.key, { action: 'x', cost: 600, scopes: ['read'] })).body.decision.decision).toBe('BLOCKED')
+    expect((await enforce(a.key, { action: 'x', cost: 0, scopes: ['delete'] })).body.decision.decision).toBe('BLOCKED')
+
+    const req = { action: 'start_pump', cost: 0, scopes: ['pump'], params: { zone: 'VING1', unit: 'P-2' } }
+    const held = await enforce(a.key, req)
+    expect(held.status).toBe(202)
+    expect((await decide(o.ownerKey, held.body.pendingActionId, true)).status).toBe(200)
+    const token = (await poll(a.key, held.body.pendingActionId)).body.approvalToken
+    expect((await enforce(a.key, { ...req, params: { zone: 'VING1', unit: 'P-9' }, approvalToken: token })).status).toBe(403)
+    expect((await enforce(a.key, { ...req, approvalToken: token })).status).toBe(200)
+    expect((await enforce(a.key, { ...req, approvalToken: token })).status).toBe(403)
+  })
+
+  it('rejects rules for scopes the agent may not use, and bad rule shapes', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey)
+    const put = (policy: Json) => call(policies.PUT(request('PUT', '/api/policies', o.ownerKey, { agentId: a.id, policy })))
+    expect((await put({ ...OPS, scopeRules: { wire: { approval: 'never' } } })).status).toBe(400)
+    expect((await put({ ...OPS, scopeRules: { pump: { approval: 'sometimes' } } })).status).toBe(400)
+    expect((await put({ ...OPS, scopeRules: { purchase: { approval: 'over' } } })).status).toBe(400)
+  })
+
+  it('leaves agents without scope rules behaving exactly as before', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey, POLICY)
+    const read = await call(policies.GET(request('GET', `/api/policies?agentId=${a.id}`, o.ownerKey)))
+    expect(read.body.policy.scopeRules).toEqual({})
+    const held = await enforce(a.key, PAYMENT)
+    expect(held.status).toBe(202)
+    expect(held.body.reason).toBe('Cost $450.00 exceeds approval threshold $100.00. Human approval required.')
+  })
+})

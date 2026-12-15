@@ -4,7 +4,7 @@
 
 import type { Db, Queryable } from './db'
 import { generateSecret, payloadHash, secretKind, sha256Hex } from './crypto'
-import { evaluate, fmt, parseActionRequest, parsePolicy, ValidationError, type Decision, type PolicyRecord } from './policy'
+import { evaluate, fmt, parseActionRequest, parsePolicy, ValidationError, type Decision, type PolicyRecord, type ScopeRule } from './policy'
 
 export class HttpError extends Error {
   constructor(
@@ -149,7 +149,22 @@ export interface PolicyView {
   approvalThreshold: number | null
   alwaysRequireApproval: boolean
   allowedScopes: string[]
+  /** Approval rule per action type; thresholds in dollars. */
+  scopeRules: Record<string, ScopeRuleView>
   updatedAt: string
+}
+
+export type ScopeRuleView = { approval: 'always' } | { approval: 'never' } | { approval: 'over'; threshold: number }
+
+function scopeRulesView(rules: Record<string, ScopeRule>): Record<string, ScopeRuleView> {
+  const out: Record<string, ScopeRuleView> = {}
+  for (const [scope, r] of Object.entries(rules)) out[scope] = r.approval === 'over' ? { approval: 'over', threshold: r.thresholdCents / 100 } : { approval: r.approval }
+  return out
+}
+
+function scopeRulesSummary(rules: Record<string, ScopeRule>): string {
+  const parts = Object.entries(rules).map(([s, r]) => `${s}: ${r.approval === 'over' ? 'over ' + fmt(r.thresholdCents) : r.approval}`)
+  return parts.length ? `; per-type approval {${parts.join(', ')}}` : ''
 }
 
 export async function createAgent(db: Db, ownerId: string, name: unknown) {
@@ -183,11 +198,12 @@ type PolicyRow = {
   approval_threshold_cents: number | null
   always_require_approval: boolean
   allowed_scopes: string[]
+  scope_rules: Record<string, ScopeRule> | null
   updated_at: Date | string
 }
 
 const POLICY_COLUMNS = `per_action_cap_cents::float8 as per_action_cap_cents, window_cap_cents::float8 as window_cap_cents,
-  window_seconds, approval_threshold_cents::float8 as approval_threshold_cents, always_require_approval, allowed_scopes, updated_at`
+  window_seconds, approval_threshold_cents::float8 as approval_threshold_cents, always_require_approval, allowed_scopes, scope_rules, updated_at`
 
 function toPolicyRecord(r: PolicyRow): PolicyRecord {
   return {
@@ -197,6 +213,7 @@ function toPolicyRecord(r: PolicyRow): PolicyRecord {
     approvalThresholdCents: r.approval_threshold_cents === null ? null : Number(r.approval_threshold_cents),
     alwaysRequireApproval: r.always_require_approval,
     allowedScopes: r.allowed_scopes ?? [],
+    scopeRules: r.scope_rules ?? {},
   }
 }
 
@@ -209,6 +226,7 @@ function toPolicyView(r: PolicyRow): PolicyView {
     approvalThreshold: p.approvalThresholdCents === null ? null : p.approvalThresholdCents / 100,
     alwaysRequireApproval: p.alwaysRequireApproval,
     allowedScopes: p.allowedScopes,
+    scopeRules: scopeRulesView(p.scopeRules),
     updatedAt: iso(r.updated_at),
   }
 }
@@ -220,7 +238,7 @@ export async function listAgents(db: Db, ownerId: string): Promise<AgentView[]> 
     >(
       `select a.id, a.name, a.key_prefix, a.status, a.created_at, a.revoked_at, (p.agent_id is not null) as has_policy,
               p.per_action_cap_cents::float8 as per_action_cap_cents, p.window_cap_cents::float8 as window_cap_cents, p.window_seconds,
-              p.approval_threshold_cents::float8 as approval_threshold_cents, p.always_require_approval, p.allowed_scopes, p.updated_at
+              p.approval_threshold_cents::float8 as approval_threshold_cents, p.always_require_approval, p.allowed_scopes, p.scope_rules, p.updated_at
          from aegis.agents a left join aegis.policies p on p.agent_id = a.id
         where a.owner_id = $1
         order by a.created_at desc`,
@@ -298,12 +316,13 @@ export async function setPolicy(db: Db, ownerId: string, agentId: unknown, polic
     await lockAgent(q, agentId)
     const { rows } = await q.query<PolicyRow>(
       `insert into aegis.policies (agent_id, owner_id, per_action_cap_cents, window_cap_cents, window_seconds,
-                                   approval_threshold_cents, always_require_approval, allowed_scopes, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, now())
+                                   approval_threshold_cents, always_require_approval, allowed_scopes, scope_rules, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, now())
        on conflict (agent_id) do update set
          per_action_cap_cents = excluded.per_action_cap_cents, window_cap_cents = excluded.window_cap_cents,
          window_seconds = excluded.window_seconds, approval_threshold_cents = excluded.approval_threshold_cents,
-         always_require_approval = excluded.always_require_approval, allowed_scopes = excluded.allowed_scopes, updated_at = now()
+         always_require_approval = excluded.always_require_approval, allowed_scopes = excluded.allowed_scopes,
+         scope_rules = excluded.scope_rules, updated_at = now()
        returning ${POLICY_COLUMNS}`,
       [
         agentId,
@@ -314,6 +333,7 @@ export async function setPolicy(db: Db, ownerId: string, agentId: unknown, polic
         policy.approvalThresholdCents,
         policy.alwaysRequireApproval,
         policy.allowedScopes,
+        JSON.stringify(policy.scopeRules),
       ],
     )
     const view = toPolicyView(rows[0])
@@ -323,7 +343,7 @@ export async function setPolicy(db: Db, ownerId: string, agentId: unknown, polic
       eventType: 'policy_set',
       reason: `Policy set: per-action ${fmt(policy.perActionCapCents)}, ${fmt(policy.windowCapCents)} per ${policy.windowSeconds}s, approval ${
         policy.alwaysRequireApproval ? 'always' : policy.approvalThresholdCents === null ? 'never' : 'over ' + fmt(policy.approvalThresholdCents)
-      }, scopes [${policy.allowedScopes.join(', ')}]`,
+      }, scopes [${policy.allowedScopes.join(', ')}]${scopeRulesSummary(policy.scopeRules)}`,
       actorType: 'owner',
       actorId: ownerId,
     })

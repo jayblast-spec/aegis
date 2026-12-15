@@ -57,6 +57,28 @@ Creates an owner account. Rate-limited per network (10 per hour by default).
 | `approvalThreshold` | Actions costing more than this are held; `null` = never | `null` |
 | `alwaysRequireApproval` | Hold every action | `false` |
 | `allowedScopes` | Allow-list; any other requested scope is blocked | `[]` |
+| `scopeRules` | Approval rule per action type (scope), overriding the agent-wide rule for that scope only. Keys must be in `allowedScopes`. Each value is `{"approval":"always"}`, `{"approval":"never"}` or `{"approval":"over","threshold":<dollars>}` | `{}` |
+
+Example: an operations agent where physical actions always need a person, small purchases go through and reads never wait:
+
+```json
+{
+  "agentId": "uuid",
+  "policy": {
+    "perActionCap": 500,
+    "windowCap": 2000,
+    "approvalThreshold": 100,
+    "allowedScopes": ["pump", "purchase", "read"],
+    "scopeRules": {
+      "pump": { "approval": "always" },
+      "purchase": { "approval": "over", "threshold": 200 },
+      "read": { "approval": "never" }
+    }
+  }
+}
+```
+
+Scope rules never relax the hard limits: the per-action cap, the scope allow-list and the rolling window are checked first. When one request carries several scopes, the strictest rule wins.
 
 `200 { "agentId", "policy" }`. `404` if the agent does not belong to the caller. `GET /api/policies?agentId=…` reads one; without `agentId` it lists all of the owner's.
 
@@ -68,7 +90,7 @@ Creates an owner account. Rate-limited per network (10 per hour by default).
 
 `params` is optional free-form JSON (max 8 KB) describing the exact action; it is part of the payload hash.
 
-Decision order: agent revoked → no policy (fail closed) → per-action cap → scopes → rolling window → approval rule.
+Decision order: agent revoked → no policy (fail closed) → per-action cap → scopes → rolling window → approval rule (per-scope rule where set, otherwise the agent-wide rule; strictest wins).
 
 | Status | Decision | Body extras |
 |---|---|---|

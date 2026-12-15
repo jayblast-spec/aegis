@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { SiteHeader, SiteFooter } from '../components/SiteChrome'
-import { AegisError, AegisOwner, type AgentView, type DecisionLogEntry, type PendingAction } from '@/lib/aegisSDK'
+import { AegisError, AegisOwner, type AgentView, type DecisionLogEntry, type PendingAction, type ScopeRule } from '@/lib/aegisSDK'
 import { DecisionTable } from '../components/DecisionTable'
 
 const OWNER_KEY_STORAGE = 'aegis.ownerKey'
@@ -275,11 +275,30 @@ function PolicySummary({ agent }: { agent: AgentView }) {
     <p className="text-xs text-gray-400" style={mono}>
       ≤ ${p.perActionCap.toFixed(2)}/action · ${p.windowCap.toFixed(2)} per {Math.round(p.windowSeconds / 3600) || 1}h rolling · approval{' '}
       {p.alwaysRequireApproval ? 'always' : p.approvalThreshold === null ? 'never' : `over $${p.approvalThreshold.toFixed(2)}`} · scopes [{p.allowedScopes.join(', ')}]
+      {Object.keys(p.scopeRules ?? {}).length > 0 && <> · per type [{formatScopeRules(p.scopeRules ?? {}).split('\n').join(', ')}]</>}
     </p>
   )
 }
 
-function PolicyEditor({ agent, busy, onSave }: { agent: AgentView; busy: boolean; onSave: (p: { perActionCap: number; windowCap: number; windowSeconds: number; approvalThreshold: number | null; alwaysRequireApproval: boolean; allowedScopes: string[] }) => void }) {
+/** "pump: always\npurchase: over 200\nread: never" <-> { pump: {approval:'always'}, ... } */
+function formatScopeRules(rules: Record<string, ScopeRule>): string {
+  return Object.entries(rules)
+    .map(([scope, r]) => `${scope}: ${r.approval === 'over' ? `over ${r.threshold}` : r.approval}`)
+    .join('\n')
+}
+
+function parseScopeRulesText(text: string): Record<string, ScopeRule> {
+  const out: Record<string, ScopeRule> = {}
+  for (const line of text.split('\n').map(l => l.trim()).filter(Boolean)) {
+    const m = /^([A-Za-z0-9_.:-]{1,64})\s*:\s*(always|never|over\s+([0-9]+(?:\.[0-9]{1,2})?))$/i.exec(line)
+    if (!m) throw new Error(`Rule "${line}" must look like "scope: always", "scope: never" or "scope: over 200"`)
+    const kind = m[2].toLowerCase()
+    out[m[1]] = kind === 'always' || kind === 'never' ? { approval: kind } : { approval: 'over', threshold: Number(m[3]) }
+  }
+  return out
+}
+
+function PolicyEditor({ agent, busy, onSave }: { agent: AgentView; busy: boolean; onSave: (p: { perActionCap: number; windowCap: number; windowSeconds: number; approvalThreshold: number | null; alwaysRequireApproval: boolean; allowedScopes: string[]; scopeRules: Record<string, ScopeRule> }) => void }) {
   const p = agent.policy
   const [perAction, setPerAction] = useState(String(p?.perActionCap ?? 100))
   const [windowCap, setWindowCap] = useState(String(p?.windowCap ?? 250))
@@ -287,12 +306,22 @@ function PolicyEditor({ agent, busy, onSave }: { agent: AgentView; busy: boolean
   const [threshold, setThreshold] = useState(p?.approvalThreshold === null ? '' : String(p?.approvalThreshold ?? 50))
   const [always, setAlways] = useState(p?.alwaysRequireApproval ?? false)
   const [scopes, setScopes] = useState((p?.allowedScopes ?? ['read']).join(', '))
+  const [rulesText, setRulesText] = useState(formatScopeRules(p?.scopeRules ?? {}))
+  const [rulesError, setRulesError] = useState<string | null>(null)
   const field = 'w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none'
   return (
     <form
       className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-gray-800"
       onSubmit={e => {
         e.preventDefault()
+        let scopeRules: Record<string, ScopeRule>
+        try {
+          scopeRules = parseScopeRulesText(rulesText)
+        } catch (err) {
+          setRulesError((err as Error).message)
+          return
+        }
+        setRulesError(null)
         onSave({
           perActionCap: Number(perAction),
           windowCap: Number(windowCap),
@@ -300,6 +329,7 @@ function PolicyEditor({ agent, busy, onSave }: { agent: AgentView; busy: boolean
           approvalThreshold: threshold.trim() === '' ? null : Number(threshold),
           alwaysRequireApproval: always,
           allowedScopes: scopes.split(',').map(s => s.trim()).filter(Boolean),
+          scopeRules,
         })
       }}
     >
@@ -309,6 +339,11 @@ function PolicyEditor({ agent, busy, onSave }: { agent: AgentView; busy: boolean
       <label className="text-xs text-gray-400 space-y-1"><span>Approval over ($, blank = never)</span><input type="number" min={0} step="0.01" value={threshold} onChange={e => setThreshold(e.target.value)} className={field} /></label>
       <label className="text-xs text-gray-400 space-y-1 sm:col-span-2"><span>Allowed scopes (comma separated)</span><input value={scopes} onChange={e => setScopes(e.target.value)} className={field} style={{ fontFamily: "'JetBrains Mono', monospace" }} /></label>
       <label className="flex items-center gap-2 text-xs text-gray-300"><input type="checkbox" checked={always} onChange={e => setAlways(e.target.checked)} className="accent-emerald-500" />Require approval for every action</label>
+      <label className="text-xs text-gray-400 space-y-1 sm:col-span-2 lg:col-span-3">
+        <span>Approval per action type (optional, one per line: <code style={mono}>pump: always</code>, <code style={mono}>purchase: over 200</code>, <code style={mono}>read: never</code>). Overrides the rule above for that scope only; caps and allowed scopes still apply.</span>
+        <textarea rows={3} value={rulesText} onChange={e => setRulesText(e.target.value)} aria-invalid={rulesError !== null} aria-describedby={rulesError ? `rules-error-${agent.id}` : undefined} className={field} style={{ fontFamily: "'JetBrains Mono', monospace" }} placeholder={'pump: always\npurchase: over 200\nread: never'} />
+        {rulesError && <span id={`rules-error-${agent.id}`} role="alert" className="block text-red-300">{rulesError}</span>}
+      </label>
       <div className="sm:col-span-2 lg:col-span-3"><button disabled={busy} className="px-4 py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs disabled:opacity-50">Save policy</button></div>
     </form>
   )
