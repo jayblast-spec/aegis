@@ -134,7 +134,7 @@ export default function ConsolePage() {
     <PageShell>
       <section className="border-b border-hairline">
         <div className="container-page max-w-6xl py-12 md:py-16">
-          <Eyebrow icon={<LayoutDashboard className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />}>Owner console · early build</Eyebrow>
+          <Eyebrow icon={<LayoutDashboard className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />}>Owner console</Eyebrow>
           <h1 className="mt-5 text-display-lg text-ink md:text-display-xl">Set limits once. Approve, revoke, audit.</h1>
           <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
             Every agent you register gets its own API key. It must call <code className="rounded-xs bg-canvas-soft px-1 py-0.5 text-[0.9em] text-ink">/api/enforce</code> before acting, and the
@@ -296,7 +296,7 @@ export default function ConsolePage() {
           )}
 
           <p className="text-micro text-ink-mute">
-            Early build, not externally audited. Agents that never call the API are not stopped. See the <Link href="/sandbox" className="link">sandbox</Link> and the README for current limits.
+            New to Aegis? Try rules and approvals first in the <Link href="/sandbox" className="link">sandbox</Link>, no account needed.
           </p>
         </div>
       </div>

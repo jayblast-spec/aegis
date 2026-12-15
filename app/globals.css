@@ -75,8 +75,9 @@
   .btn-sm {
     @apply h-8 px-3 text-micro;
   }
+  /* Large calls to action use monospace labels. */
   .btn-lg {
-    @apply h-12 px-6 text-[15px];
+    @apply h-12 px-6 font-mono text-[14px] font-semibold;
   }
 
   .card {
@@ -86,9 +87,28 @@
     @apply rounded-lg border border-hairline bg-canvas-soft;
   }
 
-  /* Neutral pill tag (pill-tag-soft) used as a section eyebrow. */
+  /* Section label: small green monospace capitals, no pill. */
   .eyebrow {
-    @apply inline-flex items-center gap-2 rounded-full border border-hairline bg-canvas-soft px-3 py-1 font-mono text-micro uppercase tracking-wide text-ink-mute;
+    @apply inline-flex items-center gap-2 font-mono text-micro font-semibold uppercase tracking-[0.14em] text-brand-text;
+  }
+  /* Quiet monospace link at the right end of a section label row. */
+  .eyebrow-link {
+    @apply inline-flex items-center gap-1.5 font-mono text-micro text-ink-mute transition-colors hover:text-ink;
+  }
+  /* The single serif-italic accent word inside a big heading. */
+  .accent {
+    @apply font-serif font-normal italic tracking-normal text-brand-text;
+  }
+  /* Centre column with side rules that runs down every page. */
+  .frame {
+    @apply mx-auto w-full max-w-frame md:border-x md:border-hairline;
+  }
+  /* Ruled cell grid: cells share hairlines instead of floating as cards. */
+  .cells {
+    @apply grid border-l border-t border-hairline;
+  }
+  .cell {
+    @apply border-b border-r border-hairline bg-canvas;
   }
   .eyebrow-dot {
     @apply h-1.5 w-1.5 shrink-0 rounded-full bg-brand;
@@ -109,6 +129,15 @@
   .code-block {
     @apply rounded-lg border border-night-line bg-night font-mono text-[13px] leading-relaxed text-white;
   }
+}
+
+/* Faint hex lattice behind the hero, echoing the shield artwork. Pure CSS, no image request. */
+.hero-lattice {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27.72' height='48' viewBox='0 0 27.72 48'%3E%3Cpath d='M13.86 0L27.72 8V24L13.86 32L0 24V8Z M13.86 32V48' fill='none' stroke='%233ecf8e' stroke-width='0.6'/%3E%3C/svg%3E");
+  background-size: 41.58px 72px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 50% 32%, #000 0%, rgba(0,0,0,0.35) 45%, transparent 78%);
+  mask-image: radial-gradient(ellipse 55% 60% at 50% 32%, #000 0%, rgba(0,0,0,0.35) 45%, transparent 78%);
 }
 
 /* Mobile menu: a short fade/slide in, no animation library. */

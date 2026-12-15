@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const c = getComparison(slug)
   if (!c) return {}
   const title = `Aegis vs. ${c.name}: Honest Comparison (2026)`
-  const description = `How Aegis, a concept delegation card for personal AI agents, compares to ${c.name} on use case, features, pricing, and ease of use. Adjacent alternatives, not direct substitutes.`
+  const description = `How Aegis, the independent rulebook and approval desk for AI agent actions, compares to ${c.name} on use case, features, pricing, and ease of use.`
   return {
     title,
     description,
@@ -37,7 +37,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: 'Aegis',
-    description: 'A concept sovereign trust and delegation layer for AI agents. Interactive design sandbox only.',
+    description: 'Independent trust and delegation for AI agents: every action is allowed, held for approval, or blocked by the owner’s rules.',
     brand: { '@type': 'Brand', name: 'Aegis' },
   }
   const faqJsonLd = {
@@ -83,9 +83,9 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
           }
         >
           <p>{c.oneLiner}</p>
-          <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <span>{c.name} is an adjacent alternative, not necessarily a direct substitute for Aegis. Aegis is an early-stage concept with no cryptographic signing, encryption, or immutable logging implemented.</span>
+          <div className="flex items-start gap-2 rounded-md border border-emerald-200 bg-brand-tint p-4 text-sm text-ink-2">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-text" aria-hidden="true" />
+            <span>{c.name} and Aegis overlap but focus on different jobs. Aegis is a live enforcement API: before an agent acts, it calls Aegis and the action is allowed, held for human approval, or blocked on the server.</span>
           </div>
         </PageIntro>
 

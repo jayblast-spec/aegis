@@ -15,13 +15,15 @@ module.exports = {
       },
       fontFamily: {
         sans: ['var(--font-geist)', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Georgia', '"Times New Roman"', 'serif'],
         mono: ['ui-monospace', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', 'monospace'],
       },
       fontSize: {
-        'display-xxl': ['64px', { lineHeight: '1.1', letterSpacing: '-1.92px', fontWeight: '500' }],
-        'display-xl': ['48px', { lineHeight: '1.1', letterSpacing: '-1.44px', fontWeight: '500' }],
-        'display-lg': ['36px', { lineHeight: '1.15', letterSpacing: '-0.72px', fontWeight: '500' }],
-        'display-md': ['28px', { lineHeight: '1.2', letterSpacing: '-0.42px', fontWeight: '500' }],
+        // Tight, heavy display type (OpenClaw-style layout, Aegis colours).
+        'display-xxl': ['76px', { lineHeight: '1.0', letterSpacing: '-0.045em', fontWeight: '600' }],
+        'display-xl': ['56px', { lineHeight: '1.04', letterSpacing: '-0.04em', fontWeight: '600' }],
+        'display-lg': ['42px', { lineHeight: '1.08', letterSpacing: '-0.035em', fontWeight: '600' }],
+        'display-md': ['30px', { lineHeight: '1.15', letterSpacing: '-0.025em', fontWeight: '600' }],
         'heading-lg': ['22px', { lineHeight: '1.2', fontWeight: '500' }],
         'heading-md': ['18px', { lineHeight: '1.4', fontWeight: '500' }],
         'body-lg': ['18px', { lineHeight: '1.55' }],
@@ -34,7 +36,7 @@ module.exports = {
         float: '0 8px 24px rgba(0,0,0,0.08)',
         modal: '0 16px 48px rgba(0,0,0,0.12)',
       },
-      maxWidth: { container: '1280px' },
+      maxWidth: { container: '1280px', frame: '1200px' },
     },
   },
   plugins: [],

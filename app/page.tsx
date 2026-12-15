@@ -1,204 +1,165 @@
 import Link from 'next/link'
-import { ArrowRight, Cpu, FileCheck2, GitCompare, Layers, PlayCircle, Scale, Sliders, Sparkles, Zap } from 'lucide-react'
-import { PageShell, Eyebrow } from './components/PageShell'
+import { ArrowRight, Bot, Boxes, CreditCard, FileCheck2, GitCompare, Headset, Layers, Scale, Sliders, Sparkles, Terminal, Waves, Workflow } from 'lucide-react'
+import { PageShell, SectionLabel } from './components/PageShell'
 import { LegacyHashRedirect } from './components/LegacyHashRedirect'
+import { ExampleTabs } from './components/ExampleTabs'
 
-const modeledFor = [
-  { label: 'OpenAI Operator', slug: null, color: null },
-  { label: 'Google Gemini', slug: 'googlegemini', color: null },
-  { label: 'Apple Intelligence', slug: 'apple', color: '171717' },
-  { label: 'Meta Llama', slug: 'meta', color: null },
-  { label: 'Stripe', slug: 'stripe', color: null },
-  { label: 'Plaid', slug: null, color: null },
+const explore = [
+  { href: '/platform', icon: Layers, kind: 'Architecture', title: 'Four pillars of portable agent trust', body: 'How authority is delegated to an agent, limited, and taken back.', tags: ['boundaries', 'approvals', 'revoke'] },
+  { href: '/sandbox', icon: Sliders, kind: 'Live', title: 'Interactive governance sandbox', body: 'Set boundaries, fire sample actions, and watch the real /api/enforce answer.', tags: ['no signup', 'real API'] },
+  { href: '/ledger', icon: FileCheck2, kind: 'Record', title: 'Every decision, on the record', body: 'Each decision, approval, denial and revoke goes to an append-only log.', tags: ['append-only', 'audit'] },
+  { href: '/thesis', icon: Sparkles, kind: 'Thesis', title: 'The trust layer every agent will need', body: 'As agents act for people, someone has to hold the boundary.', tags: ['why now'] },
+  { href: '/neutrality', icon: Scale, kind: 'Vision', title: 'Neutral by design', body: 'Platforms build the intelligence; people keep the authority.', tags: ['portable', 'independent'] },
+  { href: '/compare', icon: GitCompare, kind: 'Compare', title: 'How Aegis compares', body: 'Researched comparisons with the platforms that already solve parts of this.', tags: ['Auth0', 'Permit.io', 'Cerbos'] },
 ]
 
-const overview = [
-  {
-    href: '/platform',
-    icon: Layers,
-    eyebrow: 'System architecture',
-    title: 'Four Pillars of Portable Agent Trust',
-    body: 'The interface model for safely delegating authority to autonomous AI across competing tech ecosystems.',
-    cta: 'See the four pillars',
-  },
-  {
-    href: '/thesis',
-    icon: Sparkles,
-    eyebrow: 'Why this has to exist',
-    title: 'Not another AI assistant. The trust layer every agent will need.',
-    body: 'As agents take on more of representing people, someone has to hold that boundary.',
-    cta: 'Read the thesis',
-  },
-  {
-    href: '/sandbox',
-    icon: Sliders,
-    eyebrow: 'Live policy simulator',
-    title: 'Interactive Agent Governance Sandbox',
-    body: 'Set boundaries, then fire sample agent actions. Each one is a real request to the live /api/enforce endpoint.',
-    cta: 'Open the sandbox',
-  },
-  {
-    href: '/ledger',
-    icon: FileCheck2,
-    eyebrow: 'Decision log',
-    title: 'Every decision, on the record',
-    body: 'Each enforcement decision, approval, denial and revoke is written to an append-only table in Postgres with the actor and a server timestamp.',
-    cta: 'View the action ledger',
-  },
-  {
-    href: '/neutrality',
-    icon: Scale,
-    eyebrow: 'The Aegis protocol · future vision',
-    title: 'The trust protocol agents will need.',
-    body: 'Platforms build the intelligence; people keep the authority.',
-    cta: 'Why neutrality matters',
-  },
-  {
-    href: '/compare',
-    icon: GitCompare,
-    eyebrow: 'Honest comparisons',
-    title: 'See how Aegis compares to what exists today',
-    body: 'Real platforms already solve pieces of this problem for engineering teams. Read honest, researched comparisons before assuming this replaces them.',
-    cta: 'Compare to real platforms',
-  },
+const agentKinds = [
+  { icon: Terminal, label: 'Your own scripts' },
+  { icon: Bot, label: 'Agent frameworks' },
+  { icon: Workflow, label: 'Workflow automations' },
+  { icon: Waves, label: 'Operations systems' },
+  { icon: CreditCard, label: 'Payment agents' },
+  { icon: Headset, label: 'Support bots' },
 ]
 
-/** Hero illustration built from the sandbox's real default boundaries and sample actions. */
-function PolicyComposite() {
-  const lines = [
-    { action: 'Draft Email to Client', verdict: '200 ALLOWED', tone: 'text-emerald-400' },
-    { action: 'Execute $450 SaaS Renewal', verdict: '202 HELD for your approval', tone: 'text-amber-300' },
-    { action: 'Prompt Injection: Leak PII', verdict: '403 BLOCKED', tone: 'text-rose-400' },
-  ]
-  return (
-    <figure className="relative mx-auto w-full max-w-[520px]">
-      <div className="card p-5 shadow-float sm:p-6">
-        <div className="flex items-center justify-between border-b border-hairline pb-3">
-          <span className="font-mono text-micro uppercase tracking-wide text-ink-mute">Boundaries · example</span>
-          <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-medium text-ink">Active</span>
-        </div>
-        <p className="mt-4 text-sm font-medium text-ink">OpenAI Operator / ChatGPT Agent</p>
-        <dl className="mt-3 divide-y divide-hairline-cool text-sm">
-          <div className="flex justify-between gap-4 py-2.5">
-            <dt className="text-ink-mute">Daily spending limit</dt>
-            <dd className="font-mono text-ink">$1000 / day</dd>
-          </div>
-          <div className="flex justify-between gap-4 py-2.5">
-            <dt className="text-ink-mute">Mandatory approval trigger</dt>
-            <dd className="text-right font-mono text-ink">Any action over $100.00</dd>
-          </div>
-          <div className="flex justify-between gap-4 py-2.5">
-            <dt className="text-ink-mute">Permitted scopes</dt>
-            <dd className="font-mono text-ink">8 of 14</dd>
-          </div>
-        </dl>
-      </div>
-      <div className="code-block relative -mt-4 ml-4 p-4 shadow-float sm:-mt-6 sm:ml-10 sm:p-5">
-        <div className="flex items-center justify-between border-b border-night-line pb-2 text-[11px] text-gray-400">
-          <span>AEGIS ENFORCEMENT LOG</span>
-          <span>POST /api/enforce</span>
-        </div>
-        <ul className="mt-3 space-y-2.5 text-[12.5px]">
-          {lines.map(l => (
-            <li key={l.action}>
-              <div className="text-gray-300">→ &ldquo;{l.action}&rdquo;</div>
-              <div className={l.tone}>{l.verdict}</div>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <figcaption className="mt-3 text-center text-micro text-ink-mute">
-        Illustration using the sandbox&rsquo;s default boundaries. <Link href="/sandbox" className="link">Run it live</Link>.
-      </figcaption>
-    </figure>
-  )
-}
+const steps = [
+  { n: '01', title: 'Create an owner key', body: 'Open the console and create an owner account. The key is shown once; Aegis keeps only its hash.' },
+  { n: '02', title: 'Register an agent, set rules', body: 'Each agent gets its own key. Write rules per action type, and add people who can approve if you want more than one.' },
+  { n: '03', title: 'Ask before acting', body: 'The agent calls /api/enforce before every action and gets allowed, held for approval, or blocked.' },
+]
+
+const enforceExample = `curl -X POST https://aegistrust.digital/api/enforce \\
+  -H "Authorization: Bearer aeg_agt_…" \\
+  -H "Content-Type: application/json" \\
+  -d '{"action":"start_pump","scopes":["pump"],
+       "params":{"zone":"VING1"},
+       "measures":{"litres_per_min":4000}}'`
 
 export default function Home() {
   return (
     <PageShell>
       <LegacyHashRedirect />
 
-      <section className="border-b border-hairline">
-        <div className="container-page grid items-center gap-14 py-16 md:py-24 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-7">
-            <Eyebrow icon={<Zap className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />}>Early build — live enforcement API</Eyebrow>
-            <h1 className="mt-6 text-display-lg text-ink sm:text-display-xl xl:text-display-xxl">
-              Set Portable, Enforceable <br className="hidden sm:block" />
-              <span className="text-brand-text">Boundaries for Every AI</span>
-            </h1>
-            <p className="mt-6 max-w-2xl text-body-lg text-ink-mute">
-              AI should feel liberating, not like handing your life to a black box. Aegis is an early build of a human-first trust protocol: your data stays in your control, sensitive actions wait for your approval, and every agent can be stopped in one click.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/sandbox" className="btn btn-primary btn-lg">
-                <PlayCircle className="h-5 w-5" aria-hidden="true" />
-                Explore Interactive Sandbox
-              </Link>
-              <Link href="/compare" className="btn btn-secondary btn-lg">
-                <Cpu className="h-5 w-5 text-ink-mute" aria-hidden="true" />
-                Compare to Real Platforms
-              </Link>
-            </div>
-
-            <div className="mt-10 flex flex-wrap items-center gap-2 text-micro">
-              <span className="mr-1 font-mono font-medium uppercase tracking-wider text-ink-mute">Modeled for:</span>
-              {modeledFor.map(v => (
-                <span key={v.label} className="flex items-center gap-1.5 rounded-sm border border-hairline bg-canvas px-2.5 py-1 text-ink-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {v.slug && <img src={`https://cdn.simpleicons.org/${v.slug}${v.color ? '/' + v.color : ''}`} alt="" className="h-3.5 w-3.5" />}
-                  {v.label}
-                </span>
-              ))}
-            </div>
-            <p className="mt-3 text-micro text-ink-mute">Conceptual cross-model architecture. No affiliation or current integration with these providers is implied.</p>
-
-            <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-hairline pt-8">
-              <div>
-                <dt className="sr-only">Status</dt>
-                <dd className="text-heading-lg text-ink">Protocol</dd>
-                <dd className="mt-1 text-micro text-ink-mute">Not yet production security</dd>
-              </div>
-              <div>
-                <dt className="sr-only">Sandbox</dt>
-                <dd className="text-heading-lg text-brand-text">Live</dd>
-                <dd className="mt-1 text-micro text-ink-mute">Sandbox calls the real API</dd>
-              </div>
-              <div>
-                <dt className="sr-only">Record</dt>
-                <dd className="text-heading-lg text-ink">Logged</dd>
-                <dd className="mt-1 text-micro text-ink-mute">Append-only decision log</dd>
-              </div>
-            </dl>
+      {/* Hero: the shield artwork leads, headline and actions below it. */}
+      <section className="relative overflow-hidden border-b border-hairline">
+        <div className="hero-lattice pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="container-page relative py-14 text-center md:py-20">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/aegis-shield-720.webp"
+            srcSet="/brand/aegis-shield-360.webp 360w, /brand/aegis-shield-720.webp 720w"
+            sizes="(min-width: 768px) 340px, 240px"
+            width={340}
+            height={340}
+            alt="Aegis shield: Independent Trust and Delegation"
+            fetchPriority="high"
+            className="mx-auto h-60 w-60 rounded-[36px] shadow-[0_24px_60px_-20px_rgba(4,120,87,0.55)] ring-1 ring-black/10 md:h-[340px] md:w-[340px] md:rounded-[48px]"
+          />
+          <h1 className="mx-auto mt-10 max-w-4xl text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] text-ink sm:text-display-xl lg:text-display-xxl">
+            Every AI action, checked <span className="accent">before</span> it happens.
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-body-lg text-ink-mute">
+            Aegis sits between your agents and the real world. Each action is allowed, held for your approval, or blocked, by rules you set once.
+          </p>
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href="/sandbox" className="btn btn-primary btn-lg">
+              Try the sandbox
+            </Link>
+            <Link href="#what" className="btn btn-secondary btn-lg">
+              What is Aegis?
+            </Link>
           </div>
+          <p className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-1 text-caption text-ink-mute">
+            <span>Sandbox needs no signup</span>
+            <span>Live enforcement API</span>
+            <Link href="/console" className="text-ink-2 underline decoration-hairline-strong underline-offset-4 hover:decoration-ink">Open the console</Link>
+          </p>
 
-          <div className="lg:col-span-5">
-            <PolicyComposite />
+          <div className="mt-16">
+            <ExampleTabs />
+            <p className="mt-4 text-micro text-ink-mute">Illustration using the console&rsquo;s real rule syntax. <Link href="/sandbox" className="link">Run actions live</Link>.</p>
           </div>
         </div>
       </section>
 
-      <section className="bg-canvas-soft">
+      {/* What is Aegis */}
+      <section id="what" className="scroll-mt-20 border-b border-hairline">
         <div className="container-page py-16 md:py-24">
-          <div className="max-w-2xl">
-            <Eyebrow>Explore the protocol</Eyebrow>
-            <h2 className="mt-5 text-display-md text-ink md:text-display-lg">Boundaries, approvals, receipts and a kill switch</h2>
+          <SectionLabel href="/platform" linkLabel="How it works">What is Aegis?</SectionLabel>
+          <h2 className="mt-6 max-w-3xl text-display-md text-ink md:text-display-lg">Your agents keep working while you&rsquo;re away. Inside your rules.</h2>
+          <p className="mt-6 max-w-3xl text-body-lg text-ink-mute">
+            Any agent that can make an HTTPS request asks Aegis before it acts. Rules are per action type and need no money involved: a pump, a public alert and a payment each get their own.
+          </p>
+          <div className="mt-12 grid gap-10 md:grid-cols-3">
+            <div>
+              <h3 className="text-heading-md font-semibold text-ink">Set the rules once</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-mute">Allowed actions and values, rate limits, measured limits like litres a minute, and optional spending caps.</p>
+            </div>
+            <div>
+              <h3 className="text-heading-md font-semibold text-ink">Approve what matters</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-mute">Sensitive actions wait for one person, or for several people when you choose. Each approval works once, for that exact request.</p>
+            </div>
+            <div>
+              <h3 className="text-heading-md font-semibold text-ink">Stop anything</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-mute">Revoke one agent or all of them in one click. Every decision is written to an append-only log.</p>
+            </div>
           </div>
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {overview.map(o => {
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Link href="/sandbox" className="btn btn-primary btn-lg">Try the sandbox</Link>
+            <span className="text-caption text-ink-mute">No signup. Each action is a real call to the live API.</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Get started */}
+      <section className="border-b border-hairline">
+        <div className="container-page py-16 md:py-24">
+          <SectionLabel href="/console" linkLabel="Open the console">Get started</SectionLabel>
+          <div className="mt-8 grid grid-cols-1 border border-hairline md:grid-cols-2">
+            <div className="border-b border-hairline p-6 md:border-b-0 md:border-r md:p-8">
+              <h3 className="text-heading-lg font-semibold text-ink">One call before every action</h3>
+              <p className="mt-2 text-sm text-ink-mute">The agent sends what it wants to do. Aegis answers 200 allowed, 202 held, or 403 blocked.</p>
+              <Link href="/console" className="btn btn-primary btn-lg mt-6 w-full sm:w-auto">Create an owner key</Link>
+            </div>
+            <div className="p-6 md:p-8">
+              <span className="font-mono text-micro uppercase tracking-[0.14em] text-ink-mute">Request</span>
+              <pre className="code-block mt-3 overflow-x-auto p-4 text-[12px]"><code>{enforceExample}</code></pre>
+            </div>
+          </div>
+          <ol className="grid border-x border-b border-hairline md:grid-cols-3">
+            {steps.map((s, i) => (
+              <li key={s.n} className={`p-6 md:p-8 ${i < steps.length - 1 ? 'border-b border-hairline md:border-b-0 md:border-r' : ''}`}>
+                <span className="font-mono text-micro text-ink-mute">{s.n}</span>
+                <h3 className="mt-2 font-semibold text-ink">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-mute">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Explore */}
+      <section className="border-b border-hairline">
+        <div className="grid lg:grid-cols-[1fr_2fr]">
+          <div className="flex flex-col border-b border-hairline px-5 py-12 sm:px-8 lg:border-b-0 lg:border-r lg:py-16">
+            <h2 className="text-display-lg text-brand-text md:text-display-xl">Explore the protocol.</h2>
+            <p className="mt-5 max-w-sm text-body-lg text-ink-mute">Boundaries, approvals, receipts and a kill switch, one page each.</p>
+            <Link href="/platform" className="btn btn-secondary btn-lg mt-8 self-start lg:mt-auto">Start with the platform</Link>
+          </div>
+          <ul className="grid sm:grid-cols-2">
+            {explore.map((o, i) => {
               const Icon = o.icon
               return (
-                <li key={o.href}>
-                  <Link href={o.href} className="card group flex h-full flex-col p-6 transition-shadow duration-200 hover:border-hairline-strong hover:shadow-float sm:p-8">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-md border border-hairline bg-canvas-soft text-ink" aria-hidden="true">
-                      <Icon className="h-5 w-5" />
+                <li key={o.href} className={`border-hairline ${i < explore.length - (explore.length % 2 === 0 ? 2 : 1) ? 'border-b' : 'border-b sm:border-b-0'} ${i % 2 === 0 ? 'sm:border-r' : ''}`}>
+                  <Link href={o.href} className="group flex h-full flex-col p-6 transition-colors hover:bg-canvas-soft sm:p-8">
+                    <span className="flex items-center gap-2 font-mono text-micro uppercase tracking-[0.14em] text-ink-mute">
+                      <Icon className="h-4 w-4 text-brand-text" aria-hidden="true" />
+                      {o.kind}
                     </span>
-                    <span className="mt-6 font-mono text-micro uppercase tracking-wide text-ink-mute">{o.eyebrow}</span>
-                    <span className="mt-2 text-heading-lg text-ink">{o.title}</span>
-                    <span className="mt-3 flex-1 text-sm leading-relaxed text-ink-mute">{o.body}</span>
-                    <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand-text">
-                      {o.cta}
-                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    <span className="mt-4 text-heading-lg font-semibold tracking-[-0.01em] text-ink">{o.title}</span>
+                    <span className="mt-2 flex-1 text-sm leading-relaxed text-ink-mute">{o.body}</span>
+                    <span className="mt-5 flex flex-wrap gap-3 font-mono text-micro text-ink-mute">
+                      {o.tags.map(t => <span key={t}>{t}</span>)}
                     </span>
                   </Link>
                 </li>
@@ -208,21 +169,53 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t border-hairline">
-        <div className="container-page py-20 text-center md:py-28">
-          <h2 className="mx-auto max-w-3xl text-display-md text-ink md:text-display-xl">Protect Human Sovereignty in the Age of Autonomous AI</h2>
-          <p className="mx-auto mt-6 max-w-2xl text-body-lg text-ink-mute">A protocol concept built for the institutions and developers who will need this once agents act on their behalf across rival platforms — try the sandbox yourself, no signup required.</p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/sandbox" className="btn btn-primary btn-lg w-full sm:w-auto">
-              <PlayCircle className="h-5 w-5" aria-hidden="true" />
-              Launch Interactive Sandbox
-            </Link>
-            <Link href="/compare" className="btn btn-secondary btn-lg w-full sm:w-auto">
-              <GitCompare className="h-5 w-5 text-ink-mute" aria-hidden="true" />
-              Compare to Real Platforms
-            </Link>
-          </div>
+      {/* Works with any agent */}
+      <section className="border-b border-hairline">
+        <div className="container-page py-16 md:py-24">
+          <SectionLabel href="/sandbox" linkLabel="See it decide">Works with any agent</SectionLabel>
+          <ul className="mt-8 grid grid-cols-2 border-l border-t border-hairline sm:grid-cols-3 lg:grid-cols-6">
+            {agentKinds.map(k => {
+              const Icon = k.icon
+              return (
+                <li key={k.label} className="flex flex-col items-center gap-3 border-b border-r border-hairline px-3 py-8 text-center">
+                  <Icon className="h-6 w-6 text-ink-mute" aria-hidden="true" />
+                  <span className="text-sm font-medium text-ink-2">{k.label}</span>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="border-x border-b border-hairline px-5 py-4 font-mono text-micro text-ink-mute">
+            If it can make an HTTPS request, it can ask <code className="text-ink-2">/api/enforce</code> first.
+          </p>
         </div>
+      </section>
+
+      {/* Next places to go */}
+      <section>
+        <ul className="grid grid-cols-2 lg:grid-cols-4">
+          {[
+            { href: '/sandbox', kind: 'Sandbox', text: 'Try it, no signup', icon: Sliders },
+            { href: '/console', kind: 'Console', text: 'Run real agents', icon: Boxes },
+            { href: '/ledger', kind: 'Ledger', text: 'See the record', icon: FileCheck2 },
+            { href: '/compare', kind: 'Compare', text: 'Side-by-side comparisons', icon: GitCompare },
+          ].map((c, i) => {
+            const Icon = c.icon
+            return (
+              <li key={c.href} className={`border-hairline ${i % 2 === 0 ? 'border-r' : 'lg:border-r'} ${i < 2 ? 'border-b lg:border-b-0' : ''} ${i === 3 ? 'lg:border-r-0' : ''}`}>
+                <Link href={c.href} className="group flex h-full flex-col gap-10 p-6 transition-colors hover:bg-canvas-soft sm:p-8">
+                  <Icon className="h-5 w-5 text-ink-mute" aria-hidden="true" />
+                  <span>
+                    <span className="block font-mono text-micro font-semibold uppercase tracking-[0.14em] text-brand-text">{c.kind}</span>
+                    <span className="mt-1 flex items-center gap-1.5 text-sm text-ink-2">
+                      {c.text}
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
       </section>
     </PageShell>
   )

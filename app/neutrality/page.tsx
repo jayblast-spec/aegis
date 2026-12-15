@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { GitCompare, Globe, Power, Scale, ShieldAlert, User } from 'lucide-react'
+import { GitCompare, Globe, Power, Scale, User } from 'lucide-react'
 import { SITE_URL } from '@/lib/site'
 import { PageShell, PageIntro } from '../components/PageShell'
+import { PlainWords, Faq } from '../components/Explain'
 
 export const metadata: Metadata = {
   title: 'Neutrality — The trust protocol agents will need | Aegis',
@@ -11,18 +12,23 @@ export const metadata: Metadata = {
 }
 
 const rows = [
-  { vector: 'Cross-rival portability', icon: Globe, silo: 'Locked to internal ecosystem', os: 'Restricted to native OS APIs', aegis: 'Designed to be model-agnostic' },
-  { vector: 'Who defines the boundary', icon: User, silo: 'Vendor-defined defaults', os: 'Platform-defined defaults', aegis: 'The person delegating, by design' },
-  { vector: 'Conflict of interest', icon: Scale, silo: 'Referees its own agent', os: 'Referees its own ecosystem', aegis: 'Not a model vendor itself' },
-  { vector: 'Revocation scope', icon: Power, silo: 'Per-vendor only', os: 'Per-OS only', aegis: 'Intended to span providers' },
+  { vector: 'Cross-rival portability', icon: Globe, silo: 'Locked to internal ecosystem', os: 'Restricted to native OS APIs', aegis: 'Designed to be model-agnostic', plain: 'Your rules work the same whichever company made the agent.' },
+  { vector: 'Who defines the boundary', icon: User, silo: 'Vendor-defined defaults', os: 'Platform-defined defaults', aegis: 'The person delegating, by design', plain: 'You set the limits, not the company selling the AI.' },
+  { vector: 'Conflict of interest', icon: Scale, silo: 'Referees its own agent', os: 'Referees its own ecosystem', aegis: 'Not a model vendor itself', plain: 'Aegis sells no AI model, so it has no reason to let any agent do more.' },
+  { vector: 'Revocation scope', icon: Power, silo: 'Per-vendor only', os: 'Per-OS only', aegis: 'Intended to span providers', plain: 'One switch to stop agents, instead of one per company.' },
 ]
 
 export default function NeutralityPage() {
   return (
     <PageShell>
-      <PageIntro eyebrow="The Aegis protocol · future vision" icon={<ShieldAlert className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />} title="The trust protocol agents will need.">
-        <p>Aegis imagines a future where every agent carries a human-readable mandate, receives only time-bound authority, emits a signed receipt, and can be revoked everywhere at once. Platforms build the intelligence; people keep the authority.</p>
+      <PageIntro eyebrow="Neutrality" title={<>Platforms build the intelligence. <span className="accent">People</span> keep the authority.</>}>
+        <p>Why the rules over AI agents should belong to the people who use them, and work the same across every company that makes them.</p>
       </PageIntro>
+
+      <PlainWords>
+        <p>In a football match, the team that is playing does not also get to be the referee. That would not be fair, however honest the team is.</p>
+        <p className="text-ink-mute">Today, each AI company is the referee over its own agent. Aegis is the neutral referee instead: it makes no AI of its own, applies your rules to every agent you connect, and keeps one record of what they all did.</p>
+      </PlainWords>
 
       <section>
         <div className="container-page py-14 md:py-20">
@@ -34,7 +40,7 @@ export default function NeutralityPage() {
                   <th scope="col" className="px-5 py-4 font-medium">Governance vector</th>
                   <th scope="col" className="px-5 py-4 font-medium">OpenAI / tech silos</th>
                   <th scope="col" className="px-5 py-4 font-medium">Big tech OS (Apple/Google)</th>
-                  <th scope="col" className="bg-brand-tint px-5 py-4 font-semibold text-brand-text">Aegis model (concept)</th>
+                  <th scope="col" className="bg-brand-tint px-5 py-4 font-semibold text-brand-text">Aegis</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline text-sm">
@@ -47,6 +53,7 @@ export default function NeutralityPage() {
                           <Icon className="h-4 w-4 shrink-0 text-ink-mute" aria-hidden="true" />
                           {r.vector}
                         </span>
+                        <span className="mt-1 block text-caption font-normal text-ink-mute">{r.plain}</span>
                       </th>
                       <td className="px-5 py-4 text-ink-mute">{r.silo}</td>
                       <td className="px-5 py-4 text-ink-mute">{r.os}</td>
@@ -57,9 +64,16 @@ export default function NeutralityPage() {
               </tbody>
             </table>
           </div>
-          <p className="mt-6 text-center font-mono text-micro text-ink-mute">This table describes design intent for this concept, not certified or audited capabilities of any listed company&rsquo;s products.</p>
+          <p className="mt-6 text-center font-mono text-micro text-ink-mute">This table compares general approaches, not certified capabilities of any listed company&rsquo;s products.</p>
         </div>
       </section>
+
+      <Faq
+        items={[
+          { q: 'Is Aegis against the big AI companies?', a: 'No. Their agents can be excellent. Neutrality simply means the rules sit with the person or organisation using the agent, and stay the same if they switch provider or use several.' },
+          { q: 'Which agents can Aegis govern?', a: 'Any agent that can make a web request. Whoever builds or runs it adds one step: ask Aegis before acting. From then on, your rules apply to it like every other agent you connect.' },
+        ]}
+      />
 
       <section className="border-t border-hairline bg-canvas-soft">
         <div className="container-page py-16 text-center md:py-24">

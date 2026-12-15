@@ -56,8 +56,16 @@ export function MobileNav() {
                   </Link>
                 )
               })}
+              <Link
+                href="/console"
+                onClick={() => setIsOpen(false)}
+                aria-current={isActivePath(pathname, '/console') ? 'page' : undefined}
+                className={`rounded-sm px-3 py-3 text-[15px] transition-colors ${isActivePath(pathname, '/console') ? 'bg-brand-tint font-medium text-brand-text' : 'text-ink hover:bg-canvas-soft'}`}
+              >
+                Console
+              </Link>
               <Link href="/sandbox" onClick={() => setIsOpen(false)} className="btn btn-primary mt-2 sm:hidden">
-                Try the Sandbox
+                Try the sandbox
               </Link>
             </nav>
           </div>
