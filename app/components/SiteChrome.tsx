@@ -85,7 +85,7 @@ export function SiteFooter() {
         <div className="grid gap-10 border-b border-hairline pb-10 md:grid-cols-4">
           <div className="space-y-4 md:col-span-2 md:pr-8">
             <AegisLogo compact />
-            <p className="max-w-sm text-caption text-ink-mute">The neutral, portable trust and delegation layer enforcing spending caps, scope isolation, and universal kill switches for AI agents.</p>
+            <p className="max-w-sm text-caption text-ink-mute">The neutral, portable trust and delegation layer that checks every AI agent action against your rules: approvals by one or more people, optional spending limits, and a kill switch.</p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {[
                 { label: 'App Store', slug: 'apple', color: '171717' },
@@ -105,11 +105,11 @@ export function SiteFooter() {
           <div className="space-y-3">
             <h2 className="font-mono text-micro uppercase tracking-wider text-ink-mute">Platform</h2>
             <ul className="space-y-2 text-caption text-ink-mute">
-              {footLink('/platform', 'Access Governance')}
-              {footLink('/thesis', 'The Thesis')}
-              {footLink('/sandbox', 'Policy Simulator')}
-              {footLink('/ledger', 'Universal Receipt')}
-              {footLink('/neutrality', 'Rival Neutrality')}
+              {footLink('/platform', 'Platform')}
+              {footLink('/thesis', 'Thesis')}
+              {footLink('/sandbox', 'Sandbox')}
+              {footLink('/ledger', 'Action Ledger')}
+              {footLink('/neutrality', 'Neutrality')}
             </ul>
           </div>
           <div className="space-y-3">
