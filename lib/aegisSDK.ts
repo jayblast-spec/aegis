@@ -15,6 +15,8 @@ export interface ScopeRule {
   maxPerAction?: Record<string, number>
   /** The only action names allowed under this type. */
   allowedActions?: string[]
+  /** Different people who must approve when this type is held (1-5, default 1). */
+  approvers?: number
 }
 
 export interface Policy {
@@ -82,8 +84,21 @@ export interface PendingAction {
   expiresAt: string
   decidedAt: string | null
   releaseExpiresAt: string | null
+  /** different people who must approve (1 unless a rule asks for more) */
+  requiredApprovals?: number
+  /** valid approvals so far */
+  approvals?: number
   approvalToken?: string
   tokenIssued?: boolean
+}
+
+export interface ApproverView {
+  id: string
+  name: string
+  keyPrefix: string
+  status: 'active' | 'revoked'
+  createdAt: string
+  revokedAt: string | null
 }
 
 export interface DecisionLogEntry {
@@ -162,6 +177,19 @@ export class AegisOwner {
 
   async revokeAll(): Promise<string[]> {
     return (await request<{ revoked: string[] }>(this.baseUrl, 'POST', '/api/agents/revoke-all', this.ownerKey)).data.revoked
+  }
+
+  /** Add a person who may vote on the approval queue. The key is shown once. */
+  async addApprover(name: string): Promise<{ approver: ApproverView; approverKey: string }> {
+    return (await request<{ approver: ApproverView; approverKey: string }>(this.baseUrl, 'POST', '/api/approvers', this.ownerKey, { name })).data
+  }
+
+  async listApprovers(): Promise<ApproverView[]> {
+    return (await request<{ approvers: ApproverView[] }>(this.baseUrl, 'GET', '/api/approvers', this.ownerKey)).data.approvers
+  }
+
+  async removeApprover(approverId: string): Promise<{ approverId: string; revoked: boolean; cancelled: number }> {
+    return (await request<{ approverId: string; revoked: boolean; cancelled: number }>(this.baseUrl, 'POST', `/api/approvers/${approverId}/revoke`, this.ownerKey)).data
   }
 
   async decisions(opts: { limit?: number; agentId?: string } = {}): Promise<DecisionLogEntry[]> {

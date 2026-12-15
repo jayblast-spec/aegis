@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { SiteHeader, SiteFooter } from '../components/SiteChrome'
-import { AegisError, AegisOwner, type AgentView, type DecisionLogEntry, type PendingAction, type ScopeRule } from '@/lib/aegisSDK'
+import { AegisError, AegisOwner, type AgentView, type ApproverView, type DecisionLogEntry, type PendingAction, type ScopeRule } from '@/lib/aegisSDK'
 import { DecisionTable } from '../components/DecisionTable'
 
 const OWNER_KEY_STORAGE = 'aegis.ownerKey'
@@ -40,6 +40,9 @@ export default function ConsolePage() {
   const [editing, setEditing] = useState<string | null>(null)
   const [message, setMessage] = useState<{ text: string; tone: 'ok' | 'err' } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [people, setPeople] = useState<ApproverView[]>([])
+  const [newPersonName, setNewPersonName] = useState('')
+  const [revealedApproverKey, setRevealedApproverKey] = useState<{ name: string; key: string } | null>(null)
 
   useEffect(() => {
     setOwnerKey(readStoredKey())
@@ -47,18 +50,25 @@ export default function ConsolePage() {
   }, [])
 
   const owner = ownerKey ? new AegisOwner(ownerKey) : null
+  // An approver key opens only the approval queue; every owner-only call would be refused by the server anyway.
+  const isApprover = !!ownerKey && ownerKey.startsWith('aeg_apr_')
 
   const refresh = useCallback(async () => {
     if (!ownerKey) return
     const o = new AegisOwner(ownerKey)
     try {
-      const [a, p, d] = await Promise.all([o.listAgents(), o.approvals('pending'), o.decisions({ limit: 100 })])
+      if (ownerKey.startsWith('aeg_apr_')) {
+        setPending(await o.approvals('pending'))
+        return
+      }
+      const [a, p, d, people] = await Promise.all([o.listAgents(), o.approvals('pending'), o.decisions({ limit: 100 }), o.listApprovers()])
       setAgents(a)
       setPending(p)
       setLog(d)
+      setPeople(people)
     } catch (err) {
       if (err instanceof AegisError && err.status === 401) {
-        setMessage({ text: 'That owner key is not valid. Sign in again.', tone: 'err' })
+        setMessage({ text: 'That key is not valid (or the person was removed). Sign in again.', tone: 'err' })
         storeKey(null)
         setOwnerKey(null)
       }
@@ -97,7 +107,8 @@ export default function ConsolePage() {
   const signIn = () =>
     run(async () => {
       const key = pasteKey.trim()
-      await new AegisOwner(key).listAgents()
+      if (key.startsWith('aeg_apr_')) await new AegisOwner(key).approvals('pending')
+      else await new AegisOwner(key).listAgents()
       storeKey(key)
       setOwnerKey(key)
       setPasteKey('')
@@ -109,6 +120,8 @@ export default function ConsolePage() {
     setAgents([])
     setPending([])
     setLog([])
+    setPeople([])
+    setRevealedApproverKey(null)
     setRevealedOwnerKey(null)
     setRevealedAgentKey(null)
   }
@@ -144,9 +157,9 @@ export default function ConsolePage() {
               <button onClick={createOwner} disabled={busy} className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-semibold disabled:opacity-50">Create owner account</button>
             </div>
             <div className="rounded-2xl p-6 space-y-4" style={panel}>
-              <h2 className="text-lg font-bold text-white">Sign in with an owner key</h2>
-              <label className="block text-xs text-gray-400" htmlFor="owner-key">Owner key</label>
-              <input id="owner-key" value={pasteKey} onChange={e => setPasteKey(e.target.value)} placeholder="aeg_own_…" autoComplete="off" className="w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" style={mono} />
+              <h2 className="text-lg font-bold text-white">Sign in with an owner or approver key</h2>
+              <label className="block text-xs text-gray-400" htmlFor="owner-key">Owner key, or an approver key someone gave you</label>
+              <input id="owner-key" value={pasteKey} onChange={e => setPasteKey(e.target.value)} placeholder="aeg_own_… or aeg_apr_…" autoComplete="off" className="w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" style={mono} />
               <button onClick={signIn} disabled={busy || !pasteKey.trim()} className="w-full py-3 rounded-xl bg-gray-900 border border-emerald-500/40 text-emerald-300 font-semibold disabled:opacity-50">Sign in</button>
               <p className="text-xs text-gray-500">The key is kept in this browser&rsquo;s local storage until you sign out.</p>
             </div>
@@ -157,21 +170,21 @@ export default function ConsolePage() {
 
             <section className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between rounded-2xl p-4" style={panel}>
               <div className="text-xs text-gray-400" style={mono}>
-                Signed in with <span className="text-emerald-300">{ownerKey!.slice(0, 14)}…</span>
+                {isApprover ? 'Signed in as an approver' : 'Signed in'} with <span className="text-emerald-300">{ownerKey!.slice(0, 14)}…</span>
               </div>
               <div className="flex gap-3">
-                <button
+                {!isApprover && <button
                   onClick={() => run(async () => { const ids = await owner.revokeAll(); setMessage({ text: `Kill switch: ${ids.length} agent(s) revoked.`, tone: 'ok' }) })}
                   disabled={busy || !agents.some(a => a.status === 'active')}
                   className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 text-white text-xs font-extrabold uppercase tracking-wider disabled:opacity-40"
                 >
                   Revoke all agents
-                </button>
+                </button>}
                 <button onClick={signOut} className="px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-800 text-gray-300 text-xs font-semibold">Sign out</button>
               </div>
             </section>
 
-            <section className="rounded-2xl p-6 space-y-5" style={panel}>
+            {!isApprover && <section className="rounded-2xl p-6 space-y-5" style={panel}>
               <div className="flex flex-col sm:flex-row sm:items-end gap-3 justify-between">
                 <h2 className="text-lg font-bold text-white">Agents</h2>
                 <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newAgentName.trim(); if (!n) return; run(async () => { const r = await owner.createAgent(n); setRevealedAgentKey({ name: n, key: r.agentKey }); setNewAgentName(''); setEditing(r.agent.id) }, 'Agent registered. Set its policy below; until then every request is blocked.') }}>
@@ -210,7 +223,35 @@ export default function ConsolePage() {
                   ))}
                 </ul>
               )}
-            </section>
+            </section>}
+
+            {!isApprover && <section className="rounded-2xl p-6 space-y-4" style={panel}>
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3 justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-white">People who can approve</h2>
+                  <p className="text-xs text-gray-400">Optional. On your own, you approve everything yourself. Add people when a rule should need more than one approval (e.g. <code style={mono}>public_alert: always; 2 approvers</code>). Each person gets their own key that can only see and vote on the queue.</p>
+                </div>
+                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newPersonName.trim(); if (!n) return; run(async () => { const r = await owner.addApprover(n); setRevealedApproverKey({ name: n, key: r.approverKey }); setNewPersonName('') }, 'Person added. Give them their key privately; it is shown once.') }}>
+                  <label htmlFor="person-name" className="sr-only">Person&rsquo;s name</label>
+                  <input id="person-name" value={newPersonName} onChange={e => setNewPersonName(e.target.value)} placeholder="Name, e.g. Duty officer" maxLength={80} className="bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+                  <button disabled={busy || !newPersonName.trim()} className="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-sm font-semibold disabled:opacity-50">Add person</button>
+                </form>
+              </div>
+              {revealedApproverKey && <SecretBox title={`Approver key for “${revealedApproverKey.name}” (shown once)`} secret={revealedApproverKey.key} onDone={() => setRevealedApproverKey(null)} />}
+              <ul className="space-y-2">
+                <li className="flex items-center justify-between rounded-xl border border-gray-800 bg-gray-900/60 px-4 py-2.5 text-sm"><span className="text-white">You (owner)</span><span className="text-[11px] text-emerald-300" style={mono}>ALWAYS COUNTS AS ONE</span></li>
+                {people.map(person => (
+                  <li key={person.id} className="flex items-center justify-between rounded-xl border border-gray-800 bg-gray-900/60 px-4 py-2.5 text-sm">
+                    <span className="text-white">{person.name} <span className="text-[11px] text-gray-500" style={mono}>key {person.keyPrefix}…</span></span>
+                    {person.status === 'active' ? (
+                      <button onClick={() => run(async () => { const r = await owner.removeApprover(person.id); setMessage({ text: `${person.name} removed. Their key no longer works${r.cancelled ? `; ${r.cancelled} approval(s) that depended on them were cancelled` : ''}.`, tone: 'ok' }) })} disabled={busy} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold disabled:opacity-50">Remove</button>
+                    ) : (
+                      <span className="text-[11px] text-rose-300" style={mono}>REMOVED</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>}
 
             <section className="rounded-2xl p-6 space-y-4" style={panel}>
               <h2 className="text-lg font-bold text-white">Waiting for your approval <span className="text-sm text-gray-500 font-normal">({pending.length})</span></h2>
@@ -221,12 +262,12 @@ export default function ConsolePage() {
                   {pending.map(p => (
                     <li key={p.id} className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2">
                       <div className="flex flex-wrap justify-between gap-2">
-                        <div className="text-sm text-amber-100"><span className="font-semibold">{p.agentName}</span> wants to <span className="font-semibold">{p.action}</span> for <span className="font-semibold">${p.amount.toFixed(2)}</span></div>
+                        <div className="text-sm text-amber-100"><span className="font-semibold">{p.agentName}</span> wants to <span className="font-semibold">{p.action}</span>{p.amount > 0 && <> for <span className="font-semibold">${p.amount.toFixed(2)}</span></>}{(p.requiredApprovals ?? 1) > 1 && <> · <span className="font-semibold">{p.approvals ?? 0} of {p.requiredApprovals} approvals</span></>}</div>
                         <div className="text-[11px] text-amber-300/80" style={mono}>expires {new Date(p.expiresAt).toLocaleTimeString()}</div>
                       </div>
                       <div className="text-[11px] text-gray-400 break-all" style={mono}>scopes [{p.scopes.join(', ')}]{p.params ? ` · params ${JSON.stringify(p.params)}` : ''}</div>
                       <div className="flex gap-2 pt-1">
-                        <button onClick={() => run(async () => { await owner.decide(p.id, true) }, 'Approved. The agent can release this exact action once.')} disabled={busy} className="px-4 py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs disabled:opacity-50">Approve</button>
+                        <button onClick={() => run(async () => { const r = await owner.decide(p.id, true); if (r.status === 'pending') setMessage({ text: `Your approval is recorded: ${r.approvals} of ${r.requiredApprovals}. Waiting for another person.`, tone: 'ok' }) }, 'Approved. The agent can release this exact action once.')} disabled={busy} className="px-4 py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs disabled:opacity-50">Approve</button>
                         <button onClick={() => run(async () => { await owner.decide(p.id, false) }, 'Denied.')} disabled={busy} className="px-4 py-2 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 font-bold text-xs disabled:opacity-50">Deny</button>
                       </div>
                     </li>
@@ -235,13 +276,13 @@ export default function ConsolePage() {
               )}
             </section>
 
-            <section className="rounded-2xl p-6 space-y-4" style={panel}>
+            {!isApprover && <section className="rounded-2xl p-6 space-y-4" style={panel}>
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-white">Decision log</h2>
                 <span className="text-[11px] text-gray-500" style={mono}>append-only · newest first</span>
               </div>
               <DecisionTable rows={log} />
-            </section>
+            </section>}
           </>
         )}
 
@@ -305,6 +346,7 @@ function formatScopeRules(rules: Record<string, ScopeRule>): string {
       for (const [param, values] of Object.entries(r.allowedValues ?? {})) seg.push(`${param} in ${values.join('|')}`)
       for (const [m, limit] of Object.entries(r.maxPerAction ?? {})) seg.push(`${m} <= ${limit}`)
       if (r.allowedActions) seg.push(`actions ${r.allowedActions.join('|')}`)
+      if (r.approvers && r.approvers > 1) seg.push(`${r.approvers} approvers`)
       return `${scope}: ${seg.join('; ')}`
     })
     .join('\n')
@@ -331,6 +373,8 @@ function parseScopeRulesText(text: string): Record<string, ScopeRule> {
         if (m[2]) rule.measure = m[2]
       } else if ((m = /^max\s+([0-9]+)\s+per\s+(minute|hour|day|week|([0-9]+)\s*s)$/i.exec(raw))) {
         rule.rate = { max: Number(m[1]), perSeconds: m[3] ? Number(m[3]) : PERIODS[m[2].toLowerCase()] }
+      } else if ((m = /^([1-5])\s+approvers?$/i.exec(raw))) {
+        rule.approvers = Number(m[1])
       } else if ((m = /^actions\s+(.+)$/i.exec(raw))) {
         rule.allowedActions = m[1].split('|').map(a => a.trim()).filter(Boolean)
       } else if ((m = /^([A-Za-z0-9_.-]{1,64})\s+in\s+(.+)$/.exec(raw))) {
@@ -338,7 +382,7 @@ function parseScopeRulesText(text: string): Record<string, ScopeRule> {
       } else if ((m = /^([A-Za-z0-9_.-]{1,64})\s*<=\s*([0-9]+(?:\.[0-9]+)?)$/.exec(raw))) {
         rule.maxPerAction = { ...(rule.maxPerAction ?? {}), [m[1]]: Number(m[2]) }
       } else {
-        throw new Error(`"${raw}" in "${head[1]}" is not a rule. Use: always | never | over 200 [unit] | max 6 per hour | zone in A|B | litres <= 5000 | actions a|b`)
+        throw new Error(`"${raw}" in "${head[1]}" is not a rule. Use: always | never | over 200 [unit] | max 6 per hour | zone in A|B | litres <= 5000 | actions a|b | 2 approvers`)
       }
     }
     out[head[1]] = rule

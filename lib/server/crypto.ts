@@ -1,11 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto'
 
-export type KeyKind = 'owner' | 'agent' | 'approval'
+export type KeyKind = 'owner' | 'agent' | 'approval' | 'approver'
 
 const PREFIX: Record<KeyKind, string> = {
   owner: 'aeg_own_',
   agent: 'aeg_agt_',
   approval: 'aeg_apv_',
+  /** a person who may vote on the owner's approval queue, nothing else */
+  approver: 'aeg_apr_',
 }
 
 export function sha256Hex(input: string): string {

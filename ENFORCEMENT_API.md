@@ -70,6 +70,7 @@ Creates an owner account. Rate-limited per network (10 per hour by default).
 | `allowedValues` | hard limit | `{ "zone": ["VING1", "AUSG1"] }`: request `params.zone` must be exactly one of these (missing = blocked) |
 | `maxPerAction` | hard limit | `{ "litres_per_min": 5000 }`: per-action limit on a named measure; the request must report it (missing = blocked) |
 | `allowedActions` | hard limit | `["start_pump", "stop_pump"]`: the only action names this type may carry, so a dangerous action cannot be mislabelled as a harmless type |
+| `approvers` | approval | `2`: how many different people must approve when this type is held (1-5, default 1). The owner counts as one; add others with `POST /api/approvers` |
 
 Example: a flood-control agent with no money at all:
 
@@ -137,6 +138,16 @@ Poll a held action. Status is one of `pending`, `approved`, `denied`, `expired`,
 ### `POST /api/agents/:id/revoke` (owner) · `POST /api/agents/revoke-all` (owner)
 
 Revokes one agent, or every active agent of the owner (kill switch). The agent's open approvals are cancelled and its next `/api/enforce` call returns `403 BLOCKED`. Revoked keys cannot be reactivated; register a new agent instead.
+
+### `POST /api/approvers` (owner) · `GET /api/approvers` (owner) · `POST /api/approvers/:id/revoke` (owner)
+
+Approval by one or more people, by choice. A one-person business needs nothing here: the owner approves alone. To need more than one approval for a type, add people first:
+
+`POST { "name": "Duty officer" }` → `201 { "approver": { "id", "name", "keyPrefix", "status" }, "approverKey": "aeg_apr_…" }`. The key is shown once and stored only as a hash. An approver key can only `GET` and `POST` `/api/approvals` (see and vote on the queue); every other endpoint refuses it, and an agent key can never vote.
+
+Rules: each person votes once per action (a second vote is `409`), any single deny denies the action, and it becomes approved only when enough *different, still-active* people have approved. A policy that asks for more approvers than the owner has set up is refused with `400`. Removing a person stops their key at once; an action they helped approve that has not been released yet and no longer has enough approvals is cancelled, so its token can never be used. Votes are append-only.
+
+`GET /api/approvals` items include `requiredApprovals` and `approvals` (valid approvals so far).
 
 ### `GET /api/decisions?limit=50&agentId=…` (owner)
 

@@ -13,6 +13,8 @@ import * as enforceRoute from '@/app/api/enforce/route'
 import * as actions from '@/app/api/actions/[id]/route'
 import * as approvals from '@/app/api/approvals/route'
 import * as decisions from '@/app/api/decisions/route'
+import * as approvers from '@/app/api/approvers/route'
+import * as approverRevoke from '@/app/api/approvers/[id]/revoke/route'
 
 type Json = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -554,5 +556,122 @@ describe('universal actions: money-free agents, rates, allowed values, measures 
     expect((await put({ allowedScopes: ['pump'], scopeRules: { pump: { rate: { max: 1, perSecond: 60 } } } })).status).toBe(400)
     expect((await put(JSON.parse('{"allowedScopes":["pump"],"scopeRules":{"pump":{"allowedValues":{"__proto__":["x"]}}}}'))).status).toBe(400)
     expect((await put({})).status).toBe(400) // must grant something concrete
+  })
+})
+
+describe('approval by one or more people (approvers)', () => {
+  const ALERT_POLICY = {
+    allowedScopes: ['public_alert', 'pump'],
+    scopeRules: { public_alert: { approval: 'always', approvers: 2 }, pump: { approval: 'always' } },
+  }
+  const ALERT = { action: 'send_evacuation_alert', scopes: ['public_alert'], params: { zone: 'VING1' } }
+  const addApprover = (ownerKey: string, name: string) => call(approvers.POST(request('POST', '/api/approvers', ownerKey, { name })))
+  const vote = (key: string, actionId: string, approve: boolean) => decide(key, actionId, approve)
+
+  it('a one-person business approves alone, exactly as before', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey, { allowedScopes: ['pump'], scopeRules: { pump: { approval: 'always' } } })
+    const held = await enforce(a.key, { action: 'start_pump', scopes: ['pump'] })
+    expect(held.status).toBe(202)
+    expect((await vote(o.ownerKey, held.body.pendingActionId, true)).body.action.status).toBe('approved')
+  })
+
+  it('refuses a rule that needs more people than the owner has added', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey)
+    const put = await call(policies.PUT(request('PUT', '/api/policies', o.ownerKey, { agentId: a.id, policy: ALERT_POLICY })))
+    expect(put.status).toBe(400)
+    expect(put.body.error).toContain('2')
+  })
+
+  it('needs two different people; the same person twice does not count', async () => {
+    const o = await newOwner()
+    const ada = await addApprover(o.ownerKey, 'Ada (duty officer)')
+    expect(ada.status).toBe(201)
+    expect(ada.body.approverKey).toMatch(/^aeg_apr_/)
+    const a = await newAgent(o.ownerKey, ALERT_POLICY)
+    const held = await enforce(a.key, ALERT)
+    expect(held.status).toBe(202)
+    const id = held.body.pendingActionId
+    const stored = await call(policies.GET(request('GET', `/api/policies?agentId=${a.id}`, o.ownerKey)))
+    expect(stored.body.policy.scopeRules.public_alert).toEqual({ approval: 'always', approvers: 2 })
+
+    const first = await vote(o.ownerKey, id, true)
+    expect(first.body.action.status).toBe('pending')
+    expect(first.body.action.approvals).toBe(1)
+    expect(first.body.action.requiredApprovals).toBe(2)
+    expect((await poll(a.key, id)).body.approvalToken).toBeUndefined()
+    expect((await vote(o.ownerKey, id, true)).status).toBe(409) // same person again
+
+    const second = await vote(ada.body.approverKey, id, true)
+    expect(second.body.action.status).toBe('approved')
+    const token = (await poll(a.key, id)).body.approvalToken
+    expect(token).toMatch(/^aeg_apv_/)
+    expect((await enforce(a.key, { ...ALERT, approvalToken: token })).status).toBe(200)
+  })
+
+  it('any single deny stops the action', async () => {
+    const o = await newOwner()
+    const ada = await addApprover(o.ownerKey, 'Ada')
+    const a = await newAgent(o.ownerKey, ALERT_POLICY)
+    const id = (await enforce(a.key, ALERT)).body.pendingActionId
+    await vote(o.ownerKey, id, true)
+    expect((await vote(ada.body.approverKey, id, false)).body.action.status).toBe('denied')
+    expect((await poll(a.key, id)).body.approvalToken).toBeUndefined()
+  })
+
+  it('an approver key can only see and vote on the queue', async () => {
+    const o = await newOwner()
+    const ada = (await addApprover(o.ownerKey, 'Ada')).body.approverKey
+    const a = await newAgent(o.ownerKey, ALERT_POLICY)
+    expect((await call(approvals.GET(request('GET', '/api/approvals', ada)))).status).toBe(200)
+    expect((await call(agents.GET(request('GET', '/api/agents', ada)))).status).toBe(401)
+    expect((await call(policies.PUT(request('PUT', '/api/policies', ada, { agentId: a.id, policy: { allowedScopes: ['x'] } })))).status).toBe(401)
+    expect((await addApprover(ada, 'Mallory')).status).toBe(401)
+    expect((await call(revoke.POST(request('POST', `/api/agents/${a.id}/revoke`, ada), params(a.id)))).status).toBe(401)
+    expect((await call(decisions.GET(request('GET', '/api/decisions', ada)))).status).toBe(401)
+  })
+
+  it('an agent can never approve, and another owner\'s approver cannot touch this queue', async () => {
+    const o = await newOwner()
+    await addApprover(o.ownerKey, 'Ada')
+    const a = await newAgent(o.ownerKey, ALERT_POLICY)
+    const id = (await enforce(a.key, ALERT)).body.pendingActionId
+    expect((await vote(a.key, id, true)).status).toBe(401)
+    const stranger = await newOwner()
+    const strangerApprover = (await addApprover(stranger.ownerKey, 'Eve')).body.approverKey
+    expect((await vote(strangerApprover, id, true)).status).toBe(404)
+  })
+
+  it('removing a person cancels approvals that depended on them', async () => {
+    const o = await newOwner()
+    const ada = (await addApprover(o.ownerKey, 'Ada')).body
+    const a = await newAgent(o.ownerKey, ALERT_POLICY)
+    // fully approved but not yet released, relying on Ada
+    const id = (await enforce(a.key, ALERT)).body.pendingActionId
+    await vote(o.ownerKey, id, true)
+    await vote(ada.approverKey, id, true)
+    const rv = await call(approverRevoke.POST(request('POST', `/api/approvers/${ada.approver.id}/revoke`, o.ownerKey), params(ada.approver.id)))
+    expect(rv.status).toBe(200)
+    expect(rv.body.cancelled).toBe(1)
+    expect((await poll(a.key, id)).body.approvalToken).toBeUndefined()
+    // the removed person's key no longer works
+    expect((await call(approvals.GET(request('GET', '/api/approvals', ada.approverKey)))).status).toBe(401)
+    // and the list shows names and status, never keys
+    const list = await call(approvers.GET(request('GET', '/api/approvers', o.ownerKey)))
+    expect(list.body.approvers[0]).toMatchObject({ name: 'Ada', status: 'revoked' })
+    expect(JSON.stringify(list.body)).not.toContain(ada.approverKey)
+  })
+
+  it('stores approver keys only as hashes and votes as an append-only record', async () => {
+    const o = await newOwner()
+    const ada = (await addApprover(o.ownerKey, 'Ada')).body
+    const rows = await t.admin<{ key_hash: string }>('select key_hash from aegis.approvers where id = $1', [ada.approver.id])
+    expect(rows[0].key_hash).toHaveLength(64)
+    expect(rows[0].key_hash).not.toContain(ada.approverKey)
+    const a = await newAgent(o.ownerKey, ALERT_POLICY)
+    const id = (await enforce(a.key, ALERT)).body.pendingActionId
+    await vote(o.ownerKey, id, true)
+    await expect(t.admin('update aegis.approval_votes set approve = false where pending_action_id = $1', [id])).rejects.toThrow(/append-only/)
   })
 })

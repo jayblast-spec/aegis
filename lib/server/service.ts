@@ -4,7 +4,7 @@
 
 import type { Db, Queryable } from './db'
 import { generateSecret, payloadHash, secretKind, sha256Hex } from './crypto'
-import { evaluate, fmt, parseActionRequest, parsePolicy, ValidationError, type Decision, type PolicyRecord, type ScopeRule } from './policy'
+import { evaluate, fmt, maxApproversRequired, parseActionRequest, parsePolicy, ValidationError, type Decision, type PolicyRecord, type ScopeRule } from './policy'
 
 export class HttpError extends Error {
   constructor(
@@ -81,16 +81,140 @@ export async function authAgent(db: Db, secret: string | null): Promise<AgentAut
   return { agentId: row.agent_id, ownerId: row.owner_id, status: row.status }
 }
 
+/** Who is voting on the approval queue: the owner, or one of the people the owner added. */
+export interface Voter {
+  ownerId: string
+  /** 'owner' or the approver's id */
+  voter: string
+  name: string
+  kind: 'owner' | 'approver'
+}
+
+async function authApprover(db: Db, secret: string): Promise<Voter> {
+  const row = await db.tx(null, async q => {
+    const { rows } = await q.query<{ approver_id: string; owner_id: string; status: string; name: string }>(
+      'select approver_id, owner_id, status, name from aegis.resolve_approver($1)',
+      [sha256Hex(secret)],
+    )
+    return rows[0] ?? null
+  })
+  if (!row || row.status !== 'active') throw new HttpError(401, 'unauthorized', 'Invalid or removed approver key')
+  return { ownerId: row.owner_id, voter: row.approver_id, name: row.name, kind: 'approver' }
+}
+
+/** The approval queue accepts the owner key or an approver key; nothing else. */
+export async function authVoter(db: Db, secret: string | null): Promise<Voter> {
+  const kind = secret ? secretKind(secret) : null
+  if (kind === 'approver') return authApprover(db, secret!)
+  if (kind === 'owner') return { ownerId: await authOwner(db, secret), voter: 'owner', name: 'Owner', kind: 'owner' }
+  throw new HttpError(401, 'unauthorized', 'Owner or approver key required (Authorization: Bearer aeg_own_... or aeg_apr_...)')
+}
+
+// ------------------------------------------------------------------ approvers (people who may vote)
+
+export interface ApproverView {
+  id: string
+  name: string
+  keyPrefix: string
+  status: 'active' | 'revoked'
+  createdAt: string
+  revokedAt: string | null
+}
+
+export async function createApprover(db: Db, ownerId: string, name: unknown) {
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 80) throw new ValidationError('name must be 1-80 characters')
+  const key = generateSecret('approver')
+  return db.tx(ownerId, async q => {
+    const { rows } = await q.query<{ id: string; created_at: Date }>(
+      'insert into aegis.approvers (owner_id, name, key_hash, key_prefix) values ($1, $2, $3, $4) returning id, created_at',
+      [ownerId, name.trim(), key.hash, key.prefix],
+    )
+    await writeLog(q, {
+      ownerId,
+      agentId: null,
+      eventType: 'approver_added',
+      reason: `Approver "${name.trim()}" added; key ${key.prefix}… issued`,
+      actorType: 'owner',
+      actorId: ownerId,
+    })
+    const approver: ApproverView = { id: rows[0].id, name: name.trim(), keyPrefix: key.prefix, status: 'active', createdAt: iso(rows[0].created_at), revokedAt: null }
+    return { approver, approverKey: key.secret }
+  })
+}
+
+export async function listApprovers(db: Db, ownerId: string): Promise<ApproverView[]> {
+  return db.tx(ownerId, async q => {
+    const { rows } = await q.query<{ id: string; name: string; key_prefix: string; status: 'active' | 'revoked'; created_at: Date; revoked_at: Date | null }>(
+      'select id, name, key_prefix, status, created_at, revoked_at from aegis.approvers where owner_id = $1 order by created_at',
+      [ownerId],
+    )
+    return rows.map(r => ({ id: r.id, name: r.name, keyPrefix: r.key_prefix, status: r.status, createdAt: iso(r.created_at), revokedAt: r.revoked_at ? iso(r.revoked_at) : null }))
+  })
+}
+
+/** SQL: approve votes that still count (the owner, or approvers who are still active). */
+const VALID_APPROVALS = `(select count(*)::int from aegis.approval_votes v
+   where v.pending_action_id = p.id and v.approve
+     and (v.voter = 'owner' or exists (select 1 from aegis.approvers ap where ap.id::text = v.voter and ap.status = 'active')))`
+
+/**
+ * Removes a person. Their votes stop counting at once: an action that was
+ * fully approved but not yet released, and that no longer has enough valid
+ * approvals, is cancelled so its token can never be used.
+ */
+export async function revokeApprover(db: Db, ownerId: string, approverId: string) {
+  assertUuid(approverId, 'approverId')
+  return db.tx(ownerId, async q => {
+    const { rows } = await q.query<{ name: string; status: string }>(
+      'select name, status from aegis.approvers where id = $1 and owner_id = $2 for update',
+      [approverId, ownerId],
+    )
+    if (!rows[0]) throw new HttpError(404, 'not_found', 'Approver not found')
+    if (rows[0].status === 'revoked') return { approverId, revoked: true, cancelled: 0 }
+    await q.query("update aegis.approvers set status = 'revoked', revoked_at = now() where id = $1", [approverId])
+    const cancelled = await q.query<{ id: string; agent_id: string; action: string }>(
+      `update aegis.pending_actions p set status = 'cancelled', reason = 'An approver was removed before release'
+        where p.owner_id = $1 and p.status = 'approved'
+          and exists (select 1 from aegis.approval_votes v where v.pending_action_id = p.id and v.voter = $2 and v.approve)
+          and ${VALID_APPROVALS} < p.required_approvals
+        returning p.id, p.agent_id, p.action`,
+      [ownerId, approverId],
+    )
+    await writeLog(q, {
+      ownerId,
+      agentId: null,
+      eventType: 'approver_revoked',
+      reason: `Approver "${rows[0].name}" removed; ${cancelled.rows.length} approved-but-unreleased action(s) cancelled`,
+      actorType: 'owner',
+      actorId: ownerId,
+    })
+    for (const c of cancelled.rows) {
+      await writeLog(q, {
+        ownerId,
+        agentId: c.agent_id,
+        pendingActionId: c.id,
+        eventType: 'cancel',
+        decision: 'BLOCKED',
+        reason: `Approval withdrawn: approver "${rows[0].name}" was removed before release`,
+        actorType: 'owner',
+        actorId: ownerId,
+        action: c.action,
+      })
+    }
+    return { approverId, revoked: true, cancelled: cancelled.rows.length }
+  })
+}
+
 // ------------------------------------------------------------------ log
 
 interface LogEntry {
   ownerId: string
   agentId: string | null
   pendingActionId?: string | null
-  eventType: 'enforce' | 'release' | 'approve' | 'deny' | 'expire' | 'revoke' | 'policy_set' | 'agent_created'
+  eventType: 'enforce' | 'release' | 'approve' | 'deny' | 'expire' | 'revoke' | 'policy_set' | 'agent_created' | 'approver_added' | 'approver_revoked' | 'cancel'
   decision?: Decision | null
   reason: string
-  actorType: 'owner' | 'agent' | 'system'
+  actorType: 'owner' | 'agent' | 'system' | 'approver'
   actorId: string
   action?: string | null
   amountCents?: number | null
@@ -172,6 +296,7 @@ export interface ScopeRuleView {
   allowedValues?: Record<string, Array<string | number | boolean>>
   maxPerAction?: Record<string, number>
   allowedActions?: string[]
+  approvers?: number
 }
 
 function scopeRulesView(rules: Record<string, ScopeRule>): Record<string, ScopeRuleView> {
@@ -189,6 +314,7 @@ function scopeRulesView(rules: Record<string, ScopeRule>): Record<string, ScopeR
     if (r.allowedValues) v.allowedValues = r.allowedValues
     if (r.maxPerAction) v.maxPerAction = r.maxPerAction
     if (r.allowedActions) v.allowedActions = r.allowedActions
+    if (r.approvers) v.approvers = r.approvers
     out[scope] = v
   }
   return out
@@ -203,6 +329,7 @@ function scopeRulesSummary(rules: Record<string, ScopeRule>): string {
     for (const [k, list] of Object.entries(r.allowedValues ?? {})) bits.push(`${k} in [${list.join('|')}]`)
     for (const [m, lim] of Object.entries(r.maxPerAction ?? {})) bits.push(`${m} <= ${lim}`)
     if (r.allowedActions) bits.push(`actions [${r.allowedActions.join('|')}]`)
+    if (r.approvers && r.approvers > 1) bits.push(`${r.approvers} approvers`)
     return `${s}: ${bits.join(' ')}`
   })
   return parts.length ? `; per-type rules {${parts.join(', ')}}` : ''
@@ -354,6 +481,14 @@ export async function setPolicy(db: Db, ownerId: string, agentId: unknown, polic
   return db.tx(ownerId, async q => {
     const agent = await q.query<{ id: string }>('select id from aegis.agents where id = $1 and owner_id = $2', [agentId, ownerId])
     if (!agent.rows[0]) throw new HttpError(404, 'not_found', 'Agent not found for this owner')
+    const needed = maxApproversRequired(policy)
+    if (needed > 1) {
+      const people = await q.query<{ n: number | string }>("select count(*)::int as n from aegis.approvers where owner_id = $1 and status = 'active'", [ownerId])
+      const available = 1 + Number(people.rows[0].n)
+      if (needed > available) {
+        throw new ValidationError(`A rule asks for ${needed} approvers but only ${available} ${available === 1 ? 'person (the owner) is' : 'people are'} set up; add approvers first`)
+      }
+    }
     await lockAgent(q, agentId)
     const { rows } = await q.query<PolicyRow>(
       `insert into aegis.policies (agent_id, owner_id, per_action_cap_cents, window_cap_cents, window_seconds,
@@ -531,10 +666,10 @@ export async function enforce(db: Db, auth: AgentAuth, body: Record<string, unkn
         return finish('BLOCKED', `Too many approvals already waiting for this agent (${open.rows[0].n}); decide or let them expire first`)
       }
       const created = await q.query<{ id: string; expires_at: Date }>(
-        `insert into aegis.pending_actions (owner_id, agent_id, action, request, payload_hash, amount_cents, scopes, expires_at)
-         values ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(secs => $8))
+        `insert into aegis.pending_actions (owner_id, agent_id, action, request, payload_hash, amount_cents, scopes, expires_at, required_approvals)
+         values ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(secs => $8), $9)
          returning id, expires_at`,
-        [auth.ownerId, auth.agentId, req.action, JSON.stringify(req), hash, req.amountCents, req.scopes, pendingTtlSeconds()],
+        [auth.ownerId, auth.agentId, req.action, JSON.stringify(req), hash, req.amountCents, req.scopes, pendingTtlSeconds(), ev.requiredApprovals ?? 1],
       )
       return finish('REQUIRES_APPROVAL', ev.reason, { pendingActionId: created.rows[0].id, expiresAt: iso(created.rows[0].expires_at) })
     }
@@ -583,6 +718,10 @@ export interface PendingView {
   expiresAt: string
   decidedAt: string | null
   releaseExpiresAt: string | null
+  /** different people who must approve */
+  requiredApprovals: number
+  /** valid approvals so far */
+  approvals: number
 }
 
 type PendingRow = {
@@ -600,10 +739,13 @@ type PendingRow = {
   decided_at: Date | null
   release_expires_at: Date | null
   token_hash?: string | null
+  required_approvals: number
+  approvals: number
 }
 
 const PENDING_COLUMNS = `p.id, p.agent_id, p.action, p.request, p.amount_cents::float8 as amount_cents, p.scopes, p.status, p.reason,
-  p.created_at, p.expires_at, p.decided_at, p.release_expires_at, p.token_hash`
+  p.created_at, p.expires_at, p.decided_at, p.release_expires_at, p.token_hash, p.required_approvals,
+  ${VALID_APPROVALS} as approvals`
 
 function toPendingView(r: PendingRow): PendingView {
   const request = typeof r.request === 'string' ? JSON.parse(r.request) : r.request
@@ -621,6 +763,8 @@ function toPendingView(r: PendingRow): PendingView {
     expiresAt: iso(r.expires_at),
     decidedAt: r.decided_at ? iso(r.decided_at) : null,
     releaseExpiresAt: r.release_expires_at ? iso(r.release_expires_at) : null,
+    requiredApprovals: Number(r.required_approvals ?? 1),
+    approvals: Number(r.approvals ?? 0),
   }
 }
 
@@ -662,10 +806,16 @@ export async function listApprovals(db: Db, ownerId: string, status: string = 'p
   })
 }
 
-export async function decideApproval(db: Db, ownerId: string, actionId: unknown, approve: unknown) {
+/**
+ * A person votes on a held action. The owner, or an approver the owner added,
+ * votes once per action. Any "deny" denies at once. The action becomes
+ * approved only when enough different, still-active people have approved.
+ */
+export async function decideApproval(db: Db, who: Voter, actionId: unknown, approve: unknown) {
   if (typeof actionId !== 'string') throw new ValidationError('actionId is required')
   assertUuid(actionId, 'actionId')
   if (typeof approve !== 'boolean') throw new ValidationError('approve must be true or false')
+  const ownerId = who.ownerId
   return db.tx(ownerId, async q => {
     await expireStale(q, ownerId, actionId)
     const { rows } = await q.query<PendingRow & { agent_status: string }>(
@@ -678,29 +828,61 @@ export async function decideApproval(db: Db, ownerId: string, actionId: unknown,
     if (!row) throw new HttpError(404, 'not_found', 'Pending action not found')
     if (row.status !== 'pending') throw new HttpError(409, 'not_pending', `Action is already ${row.status}`)
     if (approve && row.agent_status !== 'active') throw new HttpError(409, 'agent_revoked', 'Agent has been revoked; approval refused')
-    const updated = await q.query<PendingRow>(
-      `update aegis.pending_actions p
-          set status = $2, decided_at = now(), decided_by = $3,
-              release_expires_at = case when $2 = 'approved' then now() + make_interval(secs => $4) else null end
-        where p.id = $1
-        returning ${PENDING_COLUMNS}`,
-      [actionId, approve ? 'approved' : 'denied', 'owner:' + ownerId, releaseTtlSeconds()],
+    if (who.kind === 'approver') {
+      // re-check under the lock: a person removed a moment ago cannot vote
+      const still = await q.query<{ status: string }>('select status from aegis.approvers where id = $1 for share', [who.voter])
+      if (still.rows[0]?.status !== 'active') throw new HttpError(401, 'unauthorized', 'Invalid or removed approver key')
+    }
+    const inserted = await q.query(
+      `insert into aegis.approval_votes (pending_action_id, owner_id, voter, approve) values ($1, $2, $3, $4)
+       on conflict (pending_action_id, voter) do nothing returning id`,
+      [actionId, ownerId, who.voter, approve],
     )
+    if (!inserted.rows[0]) throw new HttpError(409, 'already_voted', 'You have already voted on this action')
+
+    const required = Number(row.required_approvals ?? 1)
+    const countRes = await q.query<{ n: number }>(
+      `select ${VALID_APPROVALS} as n from aegis.pending_actions p where p.id = $1`,
+      [actionId],
+    )
+    const valid = Number(countRes.rows[0].n)
+    const actor = who.kind === 'owner' ? 'Owner' : `Approver "${who.name}"`
+    const what = `"${row.action}"${Number(row.amount_cents) > 0 ? ` (${fmt(Number(row.amount_cents))})` : ''}`
+    const decided = !approve || valid >= required
+    let current: PendingRow = row
+    if (decided) {
+      const updated = await q.query<PendingRow>(
+        `update aegis.pending_actions p
+            set status = $2, decided_at = now(), decided_by = $3,
+                release_expires_at = case when $2 = 'approved' then now() + make_interval(secs => $4) else null end
+          where p.id = $1
+          returning ${PENDING_COLUMNS}`,
+        [actionId, approve ? 'approved' : 'denied', (who.kind === 'owner' ? 'owner:' : 'approver:') + (who.kind === 'owner' ? ownerId : who.voter), releaseTtlSeconds()],
+      )
+      current = updated.rows[0]
+    } else {
+      const again = await q.query<PendingRow>(`select ${PENDING_COLUMNS} from aegis.pending_actions p where p.id = $1`, [actionId])
+      current = again.rows[0]
+    }
     await writeLog(q, {
       ownerId,
       agentId: row.agent_id,
       pendingActionId: actionId,
       eventType: approve ? 'approve' : 'deny',
       decision: approve ? null : 'BLOCKED',
-      reason: approve
-        ? `Owner approved "${row.action}" (${fmt(Number(row.amount_cents))}); agent may release it once with a single-use token`
-        : `Owner denied "${row.action}" (${fmt(Number(row.amount_cents))})`,
-      actorType: 'owner',
-      actorId: ownerId,
+      reason: !approve
+        ? `${actor} denied ${what}`
+        : decided
+          ? required > 1
+            ? `${actor} approved ${what}: ${valid} of ${required} approvals; agent may release it once with a single-use token`
+            : `${actor} approved ${what}; agent may release it once with a single-use token`
+          : `${actor} approved ${what}: ${valid} of ${required} approvals; waiting for another person`,
+      actorType: who.kind,
+      actorId: who.kind === 'owner' ? ownerId : who.voter,
       action: row.action,
       amountCents: Number(row.amount_cents),
     })
-    return toPendingView(updated.rows[0])
+    return toPendingView(current)
   })
 }
 

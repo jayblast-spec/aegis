@@ -124,3 +124,15 @@ describe('approval binding covers measures', () => {
 // Type-level guard: PolicyRecord now allows null money settings.
 const _noMoney: PolicyRecord = { ...flood }
 void _noMoney
+
+describe('approvers per action type', () => {
+  it('parses 1-5 approvers and reports how many people a held action needs', () => {
+    const p = parsePolicy({ allowedScopes: ['alert', 'pump'], scopeRules: { alert: { approval: 'always', approvers: 2 }, pump: { approval: 'always' } } })
+    expect(evaluate(p, act(['alert']), 0)).toMatchObject({ decision: 'REQUIRES_APPROVAL', requiredApprovals: 2 })
+    expect(evaluate(p, act(['pump']), 0)).toMatchObject({ decision: 'REQUIRES_APPROVAL', requiredApprovals: 1 })
+    expect(evaluate(p, act(['pump', 'alert']), 0)).toMatchObject({ requiredApprovals: 2 }) // strictest wins
+    for (const bad of [0, 6, 1.5, '2']) {
+      expect(() => parsePolicy({ allowedScopes: ['alert'], scopeRules: { alert: { approvers: bad } } })).toThrow(ValidationError)
+    }
+  })
+})

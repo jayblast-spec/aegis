@@ -28,6 +28,8 @@ export interface ScopeRule {
   maxPerAction?: Record<string, number>
   /** Hard limit: the only action names this type may carry (stops a rogue agent mislabelling a dangerous action as a harmless type). */
   allowedActions?: string[]
+  /** How many different people must approve when this type is held (1-5, default 1). */
+  approvers?: number
 }
 
 export interface PolicyRecord {
@@ -59,7 +61,8 @@ const NAME_RE = /^[A-Za-z0-9_.-]{1,64}$/
 // Names that could reach Object.prototype and silently drop or smuggle a rule.
 const RESERVED = new Set(['__proto__', 'constructor', 'prototype'])
 const POLICY_KEYS = new Set(['perActionCap', 'spendingCap', 'windowCap', 'windowSeconds', 'approvalThreshold', 'alwaysRequireApproval', 'allowedScopes', 'scopeRules'])
-const RULE_KEYS = new Set(['approval', 'measure', 'threshold', 'rate', 'allowedValues', 'maxPerAction', 'allowedActions'])
+const RULE_KEYS = new Set(['approval', 'measure', 'threshold', 'rate', 'allowedValues', 'maxPerAction', 'allowedActions', 'approvers'])
+export const MAX_APPROVERS = 5
 const RATE_KEYS = new Set(['max', 'perSeconds'])
 
 /** A typo must never silently weaken a policy, so unknown fields are rejected. */
@@ -195,6 +198,13 @@ function parseOneRule(scope: string, raw: unknown): ScopeRule {
     out.allowedActions = [...names].sort()
   }
 
+  if (r.approvers !== undefined) {
+    if (typeof r.approvers !== 'number' || !Number.isInteger(r.approvers) || r.approvers < 1 || r.approvers > MAX_APPROVERS) {
+      throw new ValidationError(`${at}.approvers must be an integer between 1 and ${MAX_APPROVERS}`)
+    }
+    out.approvers = r.approvers
+  }
+
   if (Object.keys(out).length === 0) throw new ValidationError(`${at} sets no rule`)
   return out
 }
@@ -276,6 +286,8 @@ export function parseActionRequest(body: Record<string, unknown>): ActionRequest
 export interface Evaluation {
   decision: Decision
   reason: string
+  /** When held: how many different people must approve (the most any requested type asks for). */
+  requiredApprovals?: number
   rule: 'spend' | 'per_action_cap' | 'scope' | 'action' | 'params' | 'measure' | 'window_cap' | 'rate' | 'approval' | 'within_policy'
 }
 
@@ -384,8 +396,16 @@ export function evaluate(
     checks.sort((a, b) => Number(b.rule.approval === 'always') - Number(a.rule.approval === 'always'))
     for (const c of checks) {
       const reason = holdReason(c.rule, req, c.scope)
-      if (reason) return { decision: 'REQUIRES_APPROVAL', rule: 'approval', reason }
+      if (reason) {
+        const requiredApprovals = Math.max(1, ...req.scopes.map(s => rules[s]?.approvers ?? 1))
+        return { decision: 'REQUIRES_APPROVAL', rule: 'approval', reason, requiredApprovals }
+      }
     }
   }
   return { decision: 'ALLOWED', rule: 'within_policy', reason: skipApproval ? 'Approved by owner and within hard limits' : 'Within policy limits' }
+}
+
+/** The most approvers any rule in this policy can ask for (used to check the owner has enough people). */
+export function maxApproversRequired(policy: PolicyRecord): number {
+  return Math.max(1, ...Object.values(policy.scopeRules ?? {}).map(r => r.approvers ?? 1))
 }

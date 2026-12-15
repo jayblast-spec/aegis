@@ -1,25 +1,25 @@
 import { getDb } from '@/lib/server/db'
 import { bearer, handle, json, readJson } from '@/lib/server/http'
-import { authOwner, decideApproval, listApprovals } from '@/lib/server/service'
+import { authVoter, decideApproval, listApprovals } from '@/lib/server/service'
 
 export const dynamic = 'force-dynamic'
 
-/** Owner's approval queue (default: pending only). */
+/** The approval queue (default: pending only). Owner key or approver key. */
 export async function GET(req: Request) {
   return handle(async () => {
     const db = getDb()
-    const ownerId = await authOwner(db, bearer(req))
+    const who = await authVoter(db, bearer(req))
     const status = new URL(req.url).searchParams.get('status') ?? 'pending'
-    return json({ actions: await listApprovals(db, ownerId, status) })
+    return json({ actions: await listApprovals(db, who.ownerId, status) })
   })
 }
 
-/** Owner approves or denies a pending action: { actionId, approve: boolean }. */
+/** A person votes: { actionId, approve: boolean }. Owner key or approver key; never an agent key. */
 export async function POST(req: Request) {
   return handle(async () => {
     const db = getDb()
-    const ownerId = await authOwner(db, bearer(req))
+    const who = await authVoter(db, bearer(req))
     const body = await readJson(req)
-    return json({ action: await decideApproval(db, ownerId, body.actionId, body.approve) })
+    return json({ action: await decideApproval(db, who, body.actionId, body.approve) })
   })
 }
