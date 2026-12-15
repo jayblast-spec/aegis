@@ -33,7 +33,7 @@ export function SkeletonLoader({
       {Array.from({ length: count }).map((_, i) => (
         <motion.div
           key={i}
-          className={`${width} ${heightClass} bg-gradient-to-r from-gray-800 via-gray-700 to-gray-800 rounded-md overflow-hidden ${className}`}
+          className={`${width} ${heightClass} bg-hairline-cool rounded-md overflow-hidden ${className}`}
           animate={{ opacity: [0.5, 1, 0.5] }}
           transition={{ duration: 2, repeat: Infinity }}
         />

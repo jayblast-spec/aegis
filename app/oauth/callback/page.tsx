@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import { OAUTH_PROVIDERS } from '@/lib/oauthProviders'
+import { AegisLogo } from '../../components/SiteChrome'
 
 export default function OAuthCallbackPage() {
   const [status, setStatus] = useState<'working' | 'ok' | 'error'>('working')
@@ -63,16 +65,19 @@ export default function OAuthCallbackPage() {
     })()
   }, [])
 
+  const Icon = status === 'error' ? ShieldOff : status === 'ok' ? ShieldCheck : Loader2
+
   return (
-    <div className="min-h-screen bg-[#07090E] text-gray-100 flex items-center justify-center px-4" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
-      <div className="max-w-md w-full rounded-2xl p-8 text-center space-y-4" style={{ background: 'rgba(13,17,23,.85)', border: '1px solid rgba(255,255,255,.08)' }}>
-        <div className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center ${status === 'error' ? 'bg-rose-500/20' : 'bg-emerald-500/20'}`}>
-          <i data-lucide={status === 'error' ? 'shield-off' : status === 'ok' ? 'shield-check' : 'loader-2'} className={`w-6 h-6 ${status === 'error' ? 'text-rose-400' : 'text-emerald-400'} ${status === 'working' ? 'animate-spin' : ''}`} />
+    <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-canvas-soft px-4 text-ink">
+      <AegisLogo compact />
+      <div className="card w-full max-w-md space-y-4 p-8 text-center shadow-float" aria-live="polite">
+        <div className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${status === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-brand-tint text-brand-text'}`}>
+          <Icon className={`h-6 w-6 ${status === 'working' ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
         </div>
-        <h1 className="text-lg font-bold text-white">{status === 'ok' ? 'Connected' : status === 'error' ? 'Something went wrong' : 'Connecting…'}</h1>
-        <p className="text-sm text-gray-400">{message}</p>
-        <Link href="/#receipt" className="inline-block mt-2 text-sm text-emerald-400 hover:underline">Back to Aegis</Link>
+        <h1 className="text-heading-lg text-ink">{status === 'ok' ? 'Connected' : status === 'error' ? 'Something went wrong' : 'Connecting…'}</h1>
+        <p className="text-sm text-ink-mute">{message}</p>
+        <Link href="/ledger" className="btn btn-secondary mt-2">Back to Aegis</Link>
       </div>
-    </div>
+    </main>
   )
 }

@@ -1,60 +1,70 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
+import { NAV_LINKS, isActivePath } from '../lib/siteNav'
 
-interface MobileNavProps {
-  active?: 'platform' | 'thesis' | 'sandbox' | 'receipt' | 'neutral-advantage' | 'compare'
-}
-
-export function MobileNav({ active }: MobileNavProps) {
+export function MobileNav() {
   const [isOpen, setIsOpen] = useState(false)
+  const pathname = usePathname()
 
-  const navLinks = [
-    { href: '/#platform', label: 'Platform', key: 'platform' },
-    { href: '/#thesis', label: 'Thesis', key: 'thesis' },
-    { href: '/#sandbox', label: 'Sandbox', key: 'sandbox' },
-    { href: '/#receipt', label: 'Action Ledger', key: 'receipt' },
-    { href: '/#neutral-advantage', label: 'Neutrality', key: 'neutral-advantage' },
-    { href: '/compare', label: 'Compare', key: 'compare' },
-  ]
+  // Close on navigation and on Escape.
+  useEffect(() => {
+    setIsOpen(false)
+  }, [pathname])
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen])
 
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="md:hidden p-2 rounded-lg hover:bg-gray-800 transition-colors"
-        aria-label="Toggle menu"
+        className="flex h-10 w-10 items-center justify-center rounded-sm border border-hairline text-ink transition-colors hover:bg-canvas-soft lg:hidden"
+        aria-label={isOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={isOpen}
+        aria-controls="mobile-menu"
       >
-        {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
 
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            id="mobile-menu"
+            initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-            className="md:hidden absolute top-20 left-0 right-0 bg-[#07090E]/95 backdrop-blur-xl border-b border-gray-800/80 shadow-xl"
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="absolute left-0 right-0 top-16 border-b border-hairline bg-canvas shadow-float lg:hidden"
           >
-            <nav className="flex flex-col p-4 space-y-1">
-              {navLinks.map(link => (
-                <Link
-                  key={link.key}
-                  href={link.href}
-                  onClick={() => setIsOpen(false)}
-                  className={`px-3 py-2 rounded-lg transition-colors ${
-                    active === link.key
-                      ? 'text-emerald-400 bg-gray-800'
-                      : 'text-gray-300 hover:text-emerald-400 hover:bg-gray-800/50'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
+            <nav aria-label="Mobile" className="container-page flex flex-col gap-1 py-3">
+              {NAV_LINKS.map(link => {
+                const active = isActivePath(pathname, link.href)
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setIsOpen(false)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`rounded-sm px-3 py-3 text-[15px] transition-colors ${active ? 'bg-brand-tint font-medium text-brand-text' : 'text-ink hover:bg-canvas-soft'}`}
+                  >
+                    {link.label}
+                  </Link>
+                )
+              })}
+              <Link href="/sandbox" onClick={() => setIsOpen(false)} className="btn btn-primary mt-2 sm:hidden">
+                Try the Sandbox
+              </Link>
             </nav>
           </motion.div>
         )}

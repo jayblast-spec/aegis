@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Info } from 'lucide-react'
 import { comparisons } from '@/lib/compare'
 import { SITE_URL } from '@/lib/site'
-import { SiteHeader, SiteFooter } from '../components/SiteChrome'
+import { PageShell, PageIntro } from '../components/PageShell'
 
 export const metadata: Metadata = {
   title: 'Aegis vs. AI Agent Authorization Platforms — Comparisons',
@@ -21,52 +21,39 @@ export const metadata: Metadata = {
 
 export default function ComparePage() {
   return (
-    <>
-      <div className="aegis-home min-h-screen bg-[#07090E] text-gray-100" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
-        <div className="fixed inset-0 pointer-events-none opacity-60" style={{ backgroundImage: 'radial-gradient(rgba(16,185,129,.08) 1px, transparent 1px), radial-gradient(rgba(6,182,212,.05) 1px, transparent 1px)', backgroundSize: '32px 32px', backgroundPosition: '0 0, 16px 16px' }} />
-        <SiteHeader active="compare" />
+    <PageShell>
+      <PageIntro
+        eyebrow="Honest comparisons"
+        title="How Aegis relates to agent identity & authorization platforms."
+        crumb={<><Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden="true">/</span> <span aria-current="page">Compare</span></>}
+      >
+        <p>
+          Aegis is a concept: a visible, revocable delegation card an individual uses to bound one AI agent&rsquo;s authority. The platforms below solve an adjacent but different problem — identity, policy, and enforcement infrastructure that engineering teams build into products. These are <strong className="font-medium text-ink">adjacent alternatives, not necessarily direct substitutes</strong>, and each comparison says so explicitly.
+        </p>
+        <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <span>Aegis does not implement cryptographic signing, encryption, or immutable logging. Every comparison below states this plainly rather than overselling it.</span>
+        </div>
+      </PageIntro>
 
-        <section className="relative py-20 md:py-28 overflow-hidden">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-emerald-500/10 blur-[140px] rounded-full pointer-events-none" />
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-            <p className="text-xs text-gray-500 mb-6"><Link href="/" className="hover:text-emerald-400">Home</Link> / Compare</p>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs mb-6" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-              <span>HONEST COMPARISONS</span>
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight mb-6">
-              How Aegis relates to agent identity &amp; authorization platforms.
-            </h1>
-            <p className="text-lg text-gray-300 max-w-3xl leading-relaxed">
-              Aegis is a concept: a visible, revocable delegation card an individual uses to bound one AI agent&rsquo;s authority. The platforms below solve an adjacent but different problem — identity, policy, and enforcement infrastructure that engineering teams build into products. These are <strong className="text-white">adjacent alternatives, not necessarily direct substitutes</strong>, and each comparison says so explicitly.
-            </p>
-            <div className="mt-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm max-w-3xl">
-              Aegis does not implement cryptographic signing, encryption, or immutable logging. Every comparison below states this plainly rather than overselling it.
-            </div>
-          </div>
-        </section>
-
-        <section className="pb-24">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid sm:grid-cols-2 gap-5">
-              {comparisons.map(c => (
-                <Link
-                  key={c.slug}
-                  href={`/compare/${c.slug}`}
-                  className="group p-6 rounded-2xl border border-gray-800 hover:border-emerald-500/40 transition-all duration-300 hover:-translate-y-1 flex flex-col gap-3"
-                  style={{ background: 'rgba(13,17,23,.75)', backdropFilter: 'blur(12px)' }}
-                >
-                  <span className="text-[10px] uppercase tracking-wider text-gray-500" style={{ fontFamily: "'JetBrains Mono', monospace" }}>Aegis vs.</span>
-                  <h3 className="text-2xl font-bold text-white">{c.name}</h3>
-                  <p className="text-sm text-gray-400 flex-1">{c.category}</p>
-                  <span className="flex items-center gap-2 text-sm font-semibold text-emerald-400">Read comparison <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></span>
+      <section className="bg-canvas-soft">
+        <div className="container-page py-14 md:py-20">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {comparisons.map(c => (
+              <li key={c.slug}>
+                <Link href={`/compare/${c.slug}`} className="card group flex h-full flex-col gap-3 p-6 transition-shadow duration-200 hover:border-hairline-strong hover:shadow-float sm:p-8">
+                  <span className="font-mono text-micro uppercase tracking-wider text-ink-mute">Aegis vs.</span>
+                  <h2 className="text-display-md text-ink">{c.name}</h2>
+                  <p className="flex-1 text-sm text-ink-mute">{c.category}</p>
+                  <span className="mt-2 flex items-center gap-2 text-sm font-medium text-brand-text">
+                    Read comparison <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
                 </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <SiteFooter />
-      </div>
-    </>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </PageShell>
   )
 }

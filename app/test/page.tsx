@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { AegisAgent, AegisOwner } from '@/lib/aegisSDK'
+import { AegisLogo } from '../components/SiteChrome'
 
 type Step = { name: string; expected: string; got: string; pass: boolean }
-
-const mono = { fontFamily: "'JetBrains Mono', monospace" }
 
 /**
  * Live self-test: runs the full enforcement lifecycle against this
@@ -59,26 +59,36 @@ export default function EnforcementSelfTest() {
 
   const passed = steps.filter(s => s.pass).length
   return (
-    <div className="min-h-screen bg-[#07090E] text-gray-100 p-6 sm:p-10">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <Link href="/" className="text-xs text-emerald-400 hover:underline" style={mono}>← Aegis</Link>
-        <h1 className="text-3xl font-bold text-white">Enforcement self-test</h1>
-        <p className="text-gray-300 text-sm">
-          Creates a throwaway owner and agent on this deployment, then walks the full lifecycle: allowed, blocked, held for approval, approve and release,
-          substitution and replay refused, rolling-window cap, and revoke. Every step is a real API call.
-        </p>
-        <button onClick={run} disabled={running} className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-semibold disabled:opacity-50">
-          {running ? 'Running…' : 'Run self-test'}
-        </button>
-        {error && <p className="text-rose-400 text-sm" role="alert">{error}</p>}
+    <div className="min-h-screen bg-canvas-soft px-5 py-10 text-ink sm:px-10">
+      <main className="mx-auto max-w-4xl space-y-6">
+        <div className="flex items-center justify-between">
+          <Link href="/" aria-label="Aegis home">
+            <AegisLogo compact />
+          </Link>
+          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-ink-mute hover:text-ink">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Aegis
+          </Link>
+        </div>
+        <div className="card space-y-5 p-6 sm:p-8">
+          <h1 className="text-display-md text-ink">Enforcement self-test</h1>
+          <p className="text-sm leading-relaxed text-ink-mute">
+            Creates a throwaway owner and agent on this deployment, then walks the full lifecycle: allowed, blocked, held for approval, approve and release,
+            substitution and replay refused, rolling-window cap, and revoke. Every step is a real API call.
+          </p>
+          <button type="button" onClick={run} disabled={running} className="btn btn-primary btn-lg">
+            {running ? 'Running…' : 'Run self-test'}
+          </button>
+          {error && <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{error}</p>}
+        </div>
         {steps.length > 0 && (
-          <div className="rounded-2xl border border-gray-800 overflow-hidden" style={mono}>
-            <div className="px-4 py-3 border-b border-gray-800 text-xs text-gray-400">{passed}/{steps.length} passed</div>
-            <ul className="divide-y divide-gray-800 text-xs">
+          <div className="card overflow-hidden font-mono" aria-live="polite">
+            <div className="border-b border-hairline bg-canvas-soft px-4 py-3 text-micro text-ink-mute">{passed}/{steps.length} passed</div>
+            <ul className="divide-y divide-hairline text-micro">
               {steps.map(s => (
-                <li key={s.name} className="px-4 py-3 flex flex-wrap justify-between gap-2">
-                  <span className="text-gray-200">{s.name}</span>
-                  <span className={s.pass ? 'text-emerald-400' : 'text-rose-400'}>
+                <li key={s.name} className="flex flex-wrap justify-between gap-2 px-4 py-3">
+                  <span className="text-ink">{s.name}</span>
+                  <span className={s.pass ? 'text-brand-text' : 'text-rose-700'}>
                     {s.pass ? 'PASS' : 'FAIL'} · expected {s.expected}, got {s.got}
                   </span>
                 </li>
@@ -86,7 +96,7 @@ export default function EnforcementSelfTest() {
             </ul>
           </div>
         )}
-      </div>
+      </main>
     </div>
   )
 }

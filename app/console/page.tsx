@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { SiteHeader, SiteFooter } from '../components/SiteChrome'
+import { LayoutDashboard } from 'lucide-react'
+import { PageShell, Eyebrow } from '../components/PageShell'
 import { AegisError, AegisOwner, type AgentView, type ApproverView, type DecisionLogEntry, type PendingAction, type ScopeRule } from '@/lib/aegisSDK'
 import { DecisionTable } from '../components/DecisionTable'
 
 const OWNER_KEY_STORAGE = 'aegis.ownerKey'
-const mono = { fontFamily: "'JetBrains Mono', monospace" }
-const panel = { background: 'rgba(13,17,23,.75)', border: '1px solid rgba(255,255,255,.08)' }
+const panel = 'card p-5 sm:p-6'
+const sectionTitle = 'text-heading-lg text-ink'
+const statusPill = 'rounded-xs border px-2 py-0.5 font-mono text-[11px]'
 
 function readStoredKey(): string | null {
   try {
@@ -129,181 +131,188 @@ export default function ConsolePage() {
   if (!ready) return null
 
   return (
-    <div className="aegis-home min-h-screen bg-[#07090E] text-gray-100" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
-      <SiteHeader />
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs" style={mono}>
-            OWNER CONSOLE · EARLY BUILD
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Set limits once. Approve, revoke, audit.</h1>
-          <p className="text-gray-300 max-w-3xl">
-            Every agent you register gets its own API key. It must call <code className="text-emerald-300">/api/enforce</code> before acting, and the
+    <PageShell>
+      <section className="border-b border-hairline">
+        <div className="container-page max-w-6xl py-12 md:py-16">
+          <Eyebrow icon={<LayoutDashboard className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />}>Owner console · early build</Eyebrow>
+          <h1 className="mt-5 text-display-lg text-ink md:text-display-xl">Set limits once. Approve, revoke, audit.</h1>
+          <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
+            Every agent you register gets its own API key. It must call <code className="rounded-xs bg-canvas-soft px-1 py-0.5 text-[0.9em] text-ink">/api/enforce</code> before acting, and the
             answer is allowed, held for your approval, or blocked. Everything below is read from the server&rsquo;s database, not this browser.
           </p>
         </div>
+      </section>
 
-        <div aria-live="polite" className="min-h-[1.5rem]">
-          {message && <p className={`text-sm ${message.tone === 'ok' ? 'text-emerald-400' : 'text-rose-400'}`}>{message.text}</p>}
-        </div>
+      <div className="bg-canvas-soft">
+        <div className="container-page max-w-6xl space-y-6 py-10 md:py-12">
+          <div aria-live="polite" className="min-h-[1.5rem]">
+            {message && (
+              <p className={`rounded-md border px-3 py-2 text-sm ${message.tone === 'ok' ? 'border-emerald-200 bg-brand-tint text-brand-text' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>{message.text}</p>
+            )}
+          </div>
 
-        {!owner ? (
-          <section className="grid md:grid-cols-2 gap-6">
-            <div className="rounded-2xl p-6 space-y-4" style={panel}>
-              <h2 className="text-lg font-bold text-white">Create an owner account</h2>
-              <p className="text-sm text-gray-400">You get an owner key, shown once. Aegis stores only its SHA-256 hash, so it cannot be recovered. Keep it like a password.</p>
-              <label className="block text-xs text-gray-400" htmlFor="owner-label">Label (optional)</label>
-              <input id="owner-label" value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Personal agents" className="w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
-              <button onClick={createOwner} disabled={busy} className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-semibold disabled:opacity-50">Create owner account</button>
-            </div>
-            <div className="rounded-2xl p-6 space-y-4" style={panel}>
-              <h2 className="text-lg font-bold text-white">Sign in with an owner or approver key</h2>
-              <label className="block text-xs text-gray-400" htmlFor="owner-key">Owner key, or an approver key someone gave you</label>
-              <input id="owner-key" value={pasteKey} onChange={e => setPasteKey(e.target.value)} placeholder="aeg_own_… or aeg_apr_…" autoComplete="off" className="w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" style={mono} />
-              <button onClick={signIn} disabled={busy || !pasteKey.trim()} className="w-full py-3 rounded-xl bg-gray-900 border border-emerald-500/40 text-emerald-300 font-semibold disabled:opacity-50">Sign in</button>
-              <p className="text-xs text-gray-500">The key is kept in this browser&rsquo;s local storage until you sign out.</p>
-            </div>
-          </section>
-        ) : (
-          <>
-            {revealedOwnerKey && <SecretBox title="Your owner key (shown once)" secret={revealedOwnerKey} onDone={() => setRevealedOwnerKey(null)} />}
-
-            <section className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between rounded-2xl p-4" style={panel}>
-              <div className="text-xs text-gray-400" style={mono}>
-                {isApprover ? 'Signed in as an approver' : 'Signed in'} with <span className="text-emerald-300">{ownerKey!.slice(0, 14)}…</span>
+          {!owner ? (
+            <section className="grid gap-6 md:grid-cols-2">
+              <div className={`${panel} space-y-4`}>
+                <h2 className={sectionTitle}>Create an owner account</h2>
+                <p className="text-sm text-ink-mute">You get an owner key, shown once. Aegis stores only its SHA-256 hash, so it cannot be recovered. Keep it like a password.</p>
+                <div className="space-y-1.5">
+                  <label className="block text-micro font-medium text-ink-2" htmlFor="owner-label">Label (optional)</label>
+                  <input id="owner-label" value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Personal agents" className="field" />
+                </div>
+                <button type="button" onClick={createOwner} disabled={busy} className="btn btn-primary w-full">Create owner account</button>
               </div>
-              <div className="flex gap-3">
-                {!isApprover && <button
-                  onClick={() => run(async () => { const ids = await owner.revokeAll(); setMessage({ text: `Kill switch: ${ids.length} agent(s) revoked.`, tone: 'ok' }) })}
-                  disabled={busy || !agents.some(a => a.status === 'active')}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 text-white text-xs font-extrabold uppercase tracking-wider disabled:opacity-40"
-                >
-                  Revoke all agents
-                </button>}
-                <button onClick={signOut} className="px-4 py-2.5 rounded-xl bg-gray-900 border border-gray-800 text-gray-300 text-xs font-semibold">Sign out</button>
+              <div className={`${panel} space-y-4`}>
+                <h2 className={sectionTitle}>Sign in with an owner or approver key</h2>
+                <div className="space-y-1.5">
+                  <label className="block text-micro font-medium text-ink-2" htmlFor="owner-key">Owner key, or an approver key someone gave you</label>
+                  <input id="owner-key" value={pasteKey} onChange={e => setPasteKey(e.target.value)} placeholder="aeg_own_… or aeg_apr_…" autoComplete="off" className="field font-mono" />
+                </div>
+                <button type="button" onClick={signIn} disabled={busy || !pasteKey.trim()} className="btn btn-secondary w-full">Sign in</button>
+                <p className="text-micro text-ink-mute">The key is kept in this browser&rsquo;s local storage until you sign out.</p>
               </div>
             </section>
+          ) : (
+            <>
+              {revealedOwnerKey && <SecretBox title="Your owner key (shown once)" secret={revealedOwnerKey} onDone={() => setRevealedOwnerKey(null)} />}
 
-            {!isApprover && <section className="rounded-2xl p-6 space-y-5" style={panel}>
-              <div className="flex flex-col sm:flex-row sm:items-end gap-3 justify-between">
-                <h2 className="text-lg font-bold text-white">Agents</h2>
-                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newAgentName.trim(); if (!n) return; run(async () => { const r = await owner.createAgent(n); setRevealedAgentKey({ name: n, key: r.agentKey }); setNewAgentName(''); setEditing(r.agent.id) }, 'Agent registered. Set its policy below; until then every request is blocked.') }}>
-                  <label htmlFor="agent-name" className="sr-only">Agent name</label>
-                  <input id="agent-name" value={newAgentName} onChange={e => setNewAgentName(e.target.value)} placeholder="Agent name" maxLength={80} className="bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
-                  <button disabled={busy || !newAgentName.trim()} className="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-sm font-semibold disabled:opacity-50">Register</button>
-                </form>
-              </div>
-              {revealedAgentKey && <SecretBox title={`API key for “${revealedAgentKey.name}” (shown once)`} secret={revealedAgentKey.key} onDone={() => setRevealedAgentKey(null)} />}
-              {agents.length === 0 ? (
-                <p className="text-sm text-gray-500">No agents yet.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {agents.map(a => (
-                    <li key={a.id} className="rounded-xl border border-gray-800 bg-gray-900/60 p-4 space-y-3">
-                      <div className="flex flex-wrap items-center gap-3 justify-between">
-                        <div>
-                          <div className="font-semibold text-white">{a.name}</div>
-                          <div className="text-[11px] text-gray-500" style={mono}>{a.id} · key {a.keyPrefix}…</div>
+              <section className="card flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                <div className="font-mono text-micro text-ink-mute">
+                  {isApprover ? 'Signed in as an approver' : 'Signed in'} with <span className="text-brand-text">{ownerKey!.slice(0, 14)}…</span>
+                </div>
+                <div className="flex gap-2">
+                  {!isApprover && <button
+                    type="button"
+                    onClick={() => run(async () => { const ids = await owner.revokeAll(); setMessage({ text: `Kill switch: ${ids.length} agent(s) revoked.`, tone: 'ok' }) })}
+                    disabled={busy || !agents.some(a => a.status === 'active')}
+                    className="btn btn-danger btn-sm uppercase tracking-wider"
+                  >
+                    Revoke all agents
+                  </button>}
+                  <button type="button" onClick={signOut} className="btn btn-secondary btn-sm">Sign out</button>
+                </div>
+              </section>
+
+              {!isApprover && <section className={`${panel} space-y-5`}>
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                  <h2 className={sectionTitle}>Agents</h2>
+                  <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newAgentName.trim(); if (!n) return; run(async () => { const r = await owner.createAgent(n); setRevealedAgentKey({ name: n, key: r.agentKey }); setNewAgentName(''); setEditing(r.agent.id) }, 'Agent registered. Set its policy below; until then every request is blocked.') }}>
+                    <label htmlFor="agent-name" className="sr-only">Agent name</label>
+                    <input id="agent-name" value={newAgentName} onChange={e => setNewAgentName(e.target.value)} placeholder="Agent name" maxLength={80} className="field" />
+                    <button disabled={busy || !newAgentName.trim()} className="btn btn-primary">Register</button>
+                  </form>
+                </div>
+                {revealedAgentKey && <SecretBox title={`API key for “${revealedAgentKey.name}” (shown once)`} secret={revealedAgentKey.key} onDone={() => setRevealedAgentKey(null)} />}
+                {agents.length === 0 ? (
+                  <p className="text-sm text-ink-mute">No agents yet.</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {agents.map(a => (
+                      <li key={a.id} className="space-y-3 rounded-md border border-hairline bg-canvas p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="font-medium text-ink">{a.name}</div>
+                            <div className="font-mono text-[11px] text-ink-mute">{a.id} · key {a.keyPrefix}…</div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className={`${statusPill} ${a.status === 'active' ? 'border-emerald-200 bg-brand-tint text-brand-text' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>{a.status.toUpperCase()}</span>
+                            {a.status === 'active' && (
+                              <>
+                                <button type="button" onClick={() => setEditing(editing === a.id ? null : a.id)} aria-expanded={editing === a.id} className="btn btn-secondary btn-sm">{editing === a.id ? 'Close' : 'Edit policy'}</button>
+                                <button type="button" onClick={() => run(async () => { await owner.revoke(a.id) }, `${a.name} revoked. Its key is now blocked.`)} disabled={busy} className="btn btn-danger btn-sm">Revoke</button>
+                              </>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[11px] px-2 py-0.5 rounded border ${a.status === 'active' ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10' : 'text-rose-300 border-rose-500/30 bg-rose-500/10'}`} style={mono}>{a.status.toUpperCase()}</span>
-                          {a.status === 'active' && (
-                            <>
-                              <button onClick={() => setEditing(editing === a.id ? null : a.id)} className="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-xs text-gray-200">{editing === a.id ? 'Close' : 'Edit policy'}</button>
-                              <button onClick={() => run(async () => { await owner.revoke(a.id) }, `${a.name} revoked. Its key is now blocked.`)} disabled={busy} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold disabled:opacity-50">Revoke</button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                      <PolicySummary agent={a} />
-                      {editing === a.id && a.status === 'active' && (
-                        <PolicyEditor agent={a} busy={busy} onSave={policy => run(async () => { await owner.setPolicy(a.id, policy); setEditing(null) }, 'Policy saved.')} />
+                        <PolicySummary agent={a} />
+                        {editing === a.id && a.status === 'active' && (
+                          <PolicyEditor agent={a} busy={busy} onSave={policy => run(async () => { await owner.setPolicy(a.id, policy); setEditing(null) }, 'Policy saved.')} />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>}
+
+              {!isApprover && <section className={`${panel} space-y-4`}>
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                  <div className="space-y-1">
+                    <h2 className={sectionTitle}>People who can approve</h2>
+                    <p className="max-w-2xl text-micro text-ink-mute">Optional. On your own, you approve everything yourself. Add people when a rule should need more than one approval (e.g. <code className="text-ink-2">public_alert: always; 2 approvers</code>). Each person gets their own key that can only see and vote on the queue.</p>
+                  </div>
+                  <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newPersonName.trim(); if (!n) return; run(async () => { const r = await owner.addApprover(n); setRevealedApproverKey({ name: n, key: r.approverKey }); setNewPersonName('') }, 'Person added. Give them their key privately; it is shown once.') }}>
+                    <label htmlFor="person-name" className="sr-only">Person&rsquo;s name</label>
+                    <input id="person-name" value={newPersonName} onChange={e => setNewPersonName(e.target.value)} placeholder="Name, e.g. Duty officer" maxLength={80} className="field" />
+                    <button disabled={busy || !newPersonName.trim()} className="btn btn-primary">Add person</button>
+                  </form>
+                </div>
+                {revealedApproverKey && <SecretBox title={`Approver key for “${revealedApproverKey.name}” (shown once)`} secret={revealedApproverKey.key} onDone={() => setRevealedApproverKey(null)} />}
+                <ul className="space-y-2">
+                  <li className="flex items-center justify-between rounded-md border border-hairline bg-canvas px-4 py-2.5 text-sm"><span className="text-ink">You (owner)</span><span className="font-mono text-[11px] text-brand-text">ALWAYS COUNTS AS ONE</span></li>
+                  {people.map(person => (
+                    <li key={person.id} className="flex items-center justify-between rounded-md border border-hairline bg-canvas px-4 py-2.5 text-sm">
+                      <span className="text-ink">{person.name} <span className="font-mono text-[11px] text-ink-mute">key {person.keyPrefix}…</span></span>
+                      {person.status === 'active' ? (
+                        <button type="button" onClick={() => run(async () => { const r = await owner.removeApprover(person.id); setMessage({ text: `${person.name} removed. Their key no longer works${r.cancelled ? `; ${r.cancelled} approval(s) that depended on them were cancelled` : ''}.`, tone: 'ok' }) })} disabled={busy} className="btn btn-danger btn-sm">Remove</button>
+                      ) : (
+                        <span className="font-mono text-[11px] text-rose-700">REMOVED</span>
                       )}
                     </li>
                   ))}
                 </ul>
-              )}
-            </section>}
+              </section>}
 
-            {!isApprover && <section className="rounded-2xl p-6 space-y-4" style={panel}>
-              <div className="flex flex-col sm:flex-row sm:items-end gap-3 justify-between">
-                <div>
-                  <h2 className="text-lg font-bold text-white">People who can approve</h2>
-                  <p className="text-xs text-gray-400">Optional. On your own, you approve everything yourself. Add people when a rule should need more than one approval (e.g. <code style={mono}>public_alert: always; 2 approvers</code>). Each person gets their own key that can only see and vote on the queue.</p>
+              <section className={`${panel} space-y-4`}>
+                <h2 className={sectionTitle}>Waiting for your approval <span className="text-sm font-normal text-ink-mute">({pending.length})</span></h2>
+                {pending.length === 0 ? (
+                  <p className="text-sm text-ink-mute">Nothing is held right now.</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {pending.map(p => (
+                      <li key={p.id} className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4">
+                        <div className="flex flex-wrap justify-between gap-2">
+                          <div className="text-sm text-amber-950"><span className="font-semibold">{p.agentName}</span> wants to <span className="font-semibold">{p.action}</span>{p.amount > 0 && <> for <span className="font-semibold">${p.amount.toFixed(2)}</span></>}{(p.requiredApprovals ?? 1) > 1 && <> · <span className="font-semibold">{p.approvals ?? 0} of {p.requiredApprovals} approvals</span></>}</div>
+                          <div className="font-mono text-[11px] text-amber-900">expires {new Date(p.expiresAt).toLocaleTimeString()}</div>
+                        </div>
+                        <div className="break-all font-mono text-[11px] text-ink-mute">scopes [{p.scopes.join(', ')}]{p.params ? ` · params ${JSON.stringify(p.params)}` : ''}</div>
+                        <div className="flex gap-2 pt-1">
+                          <button type="button" onClick={() => run(async () => { const r = await owner.decide(p.id, true); if (r.status === 'pending') setMessage({ text: `Your approval is recorded: ${r.approvals} of ${r.requiredApprovals}. Waiting for another person.`, tone: 'ok' }) }, 'Approved. The agent can release this exact action once.')} disabled={busy} className="btn btn-primary btn-sm">Approve</button>
+                          <button type="button" onClick={() => run(async () => { await owner.decide(p.id, false) }, 'Denied.')} disabled={busy} className="btn btn-danger-outline btn-sm">Deny</button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              {!isApprover && <section className={`${panel} space-y-4`}>
+                <div className="flex items-center justify-between">
+                  <h2 className={sectionTitle}>Decision log</h2>
+                  <span className="font-mono text-[11px] text-ink-mute">append-only · newest first</span>
                 </div>
-                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newPersonName.trim(); if (!n) return; run(async () => { const r = await owner.addApprover(n); setRevealedApproverKey({ name: n, key: r.approverKey }); setNewPersonName('') }, 'Person added. Give them their key privately; it is shown once.') }}>
-                  <label htmlFor="person-name" className="sr-only">Person&rsquo;s name</label>
-                  <input id="person-name" value={newPersonName} onChange={e => setNewPersonName(e.target.value)} placeholder="Name, e.g. Duty officer" maxLength={80} className="bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
-                  <button disabled={busy || !newPersonName.trim()} className="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-sm font-semibold disabled:opacity-50">Add person</button>
-                </form>
-              </div>
-              {revealedApproverKey && <SecretBox title={`Approver key for “${revealedApproverKey.name}” (shown once)`} secret={revealedApproverKey.key} onDone={() => setRevealedApproverKey(null)} />}
-              <ul className="space-y-2">
-                <li className="flex items-center justify-between rounded-xl border border-gray-800 bg-gray-900/60 px-4 py-2.5 text-sm"><span className="text-white">You (owner)</span><span className="text-[11px] text-emerald-300" style={mono}>ALWAYS COUNTS AS ONE</span></li>
-                {people.map(person => (
-                  <li key={person.id} className="flex items-center justify-between rounded-xl border border-gray-800 bg-gray-900/60 px-4 py-2.5 text-sm">
-                    <span className="text-white">{person.name} <span className="text-[11px] text-gray-500" style={mono}>key {person.keyPrefix}…</span></span>
-                    {person.status === 'active' ? (
-                      <button onClick={() => run(async () => { const r = await owner.removeApprover(person.id); setMessage({ text: `${person.name} removed. Their key no longer works${r.cancelled ? `; ${r.cancelled} approval(s) that depended on them were cancelled` : ''}.`, tone: 'ok' }) })} disabled={busy} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold disabled:opacity-50">Remove</button>
-                    ) : (
-                      <span className="text-[11px] text-rose-300" style={mono}>REMOVED</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>}
+                <DecisionTable rows={log} />
+              </section>}
+            </>
+          )}
 
-            <section className="rounded-2xl p-6 space-y-4" style={panel}>
-              <h2 className="text-lg font-bold text-white">Waiting for your approval <span className="text-sm text-gray-500 font-normal">({pending.length})</span></h2>
-              {pending.length === 0 ? (
-                <p className="text-sm text-gray-500">Nothing is held right now.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {pending.map(p => (
-                    <li key={p.id} className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2">
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <div className="text-sm text-amber-100"><span className="font-semibold">{p.agentName}</span> wants to <span className="font-semibold">{p.action}</span>{p.amount > 0 && <> for <span className="font-semibold">${p.amount.toFixed(2)}</span></>}{(p.requiredApprovals ?? 1) > 1 && <> · <span className="font-semibold">{p.approvals ?? 0} of {p.requiredApprovals} approvals</span></>}</div>
-                        <div className="text-[11px] text-amber-300/80" style={mono}>expires {new Date(p.expiresAt).toLocaleTimeString()}</div>
-                      </div>
-                      <div className="text-[11px] text-gray-400 break-all" style={mono}>scopes [{p.scopes.join(', ')}]{p.params ? ` · params ${JSON.stringify(p.params)}` : ''}</div>
-                      <div className="flex gap-2 pt-1">
-                        <button onClick={() => run(async () => { const r = await owner.decide(p.id, true); if (r.status === 'pending') setMessage({ text: `Your approval is recorded: ${r.approvals} of ${r.requiredApprovals}. Waiting for another person.`, tone: 'ok' }) }, 'Approved. The agent can release this exact action once.')} disabled={busy} className="px-4 py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs disabled:opacity-50">Approve</button>
-                        <button onClick={() => run(async () => { await owner.decide(p.id, false) }, 'Denied.')} disabled={busy} className="px-4 py-2 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 font-bold text-xs disabled:opacity-50">Deny</button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            {!isApprover && <section className="rounded-2xl p-6 space-y-4" style={panel}>
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-white">Decision log</h2>
-                <span className="text-[11px] text-gray-500" style={mono}>append-only · newest first</span>
-              </div>
-              <DecisionTable rows={log} />
-            </section>}
-          </>
-        )}
-
-        <p className="text-xs text-gray-500">
-          Early build, not externally audited. Agents that never call the API are not stopped. See the <Link href="/" className="text-emerald-400 hover:underline">sandbox</Link> and the README for current limits.
-        </p>
-      </main>
-      <SiteFooter />
-    </div>
+          <p className="text-micro text-ink-mute">
+            Early build, not externally audited. Agents that never call the API are not stopped. See the <Link href="/sandbox" className="link">sandbox</Link> and the README for current limits.
+          </p>
+        </div>
+      </div>
+    </PageShell>
   )
 }
 
 function SecretBox({ title, secret, onDone }: { title: string; secret: string; onDone: () => void }) {
   const [copied, setCopied] = useState(false)
   return (
-    <div className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 p-4 space-y-2" role="status">
-      <div className="text-sm font-semibold text-cyan-200">{title}</div>
-      <code className="block break-all text-xs text-white bg-black/50 rounded-lg p-3" style={mono}>{secret}</code>
+    <div className="space-y-2 rounded-md border border-emerald-200 bg-brand-tint p-4" role="status">
+      <div className="text-sm font-semibold text-ink">{title}</div>
+      <code className="code-block block break-all p-3 text-micro">{secret}</code>
       <div className="flex gap-2">
-        <button onClick={() => { navigator.clipboard?.writeText(secret).then(() => setCopied(true)).catch(() => undefined) }} className="px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-200 text-xs font-semibold">{copied ? 'Copied' : 'Copy'}</button>
-        <button onClick={onDone} className="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-700 text-gray-300 text-xs">I saved it</button>
+        <button type="button" onClick={() => { navigator.clipboard?.writeText(secret).then(() => setCopied(true)).catch(() => undefined) }} className="btn btn-primary btn-sm">{copied ? 'Copied' : 'Copy'}</button>
+        <button type="button" onClick={onDone} className="btn btn-secondary btn-sm">I saved it</button>
       </div>
     </div>
   )
@@ -311,9 +320,9 @@ function SecretBox({ title, secret, onDone }: { title: string; secret: string; o
 
 function PolicySummary({ agent }: { agent: AgentView }) {
   const p = agent.policy
-  if (!p) return <p className="text-xs text-amber-300">No policy yet: every request from this agent is blocked (fail closed).</p>
+  if (!p) return <p className="text-micro text-amber-800">No policy yet: every request from this agent is blocked (fail closed).</p>
   return (
-    <p className="text-xs text-gray-400" style={mono}>
+    <p className="font-mono text-micro text-ink-mute">
       {p.perActionCap === null
         ? 'no spending'
         : `≤ $${p.perActionCap.toFixed(2)}/action · $${(p.windowCap ?? p.perActionCap).toFixed(2)} per ${Math.round(p.windowSeconds / 3600) || 1}h rolling`}{' '}
@@ -401,10 +410,11 @@ function PolicyEditor({ agent, busy, onSave }: { agent: AgentView; busy: boolean
   const [scopes, setScopes] = useState((p?.allowedScopes ?? ['read']).join(', '))
   const [rulesText, setRulesText] = useState(formatScopeRules(p?.scopeRules ?? {}))
   const [rulesError, setRulesError] = useState<string | null>(null)
-  const field = 'w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none'
+  const label = 'space-y-1.5 text-micro text-ink-2'
+  const code = 'rounded-xs bg-canvas-soft px-1 text-ink'
   return (
     <form
-      className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-gray-800"
+      className="grid gap-3 border-t border-hairline pt-4 sm:grid-cols-2 lg:grid-cols-3"
       onSubmit={e => {
         e.preventDefault()
         let scopeRules: Record<string, ScopeRule>
@@ -426,18 +436,18 @@ function PolicyEditor({ agent, busy, onSave }: { agent: AgentView; busy: boolean
         })
       }}
     >
-      <label className="text-xs text-gray-400 space-y-1"><span>Per-action spending cap ($, blank = no spending)</span><input type="number" min={0} step="0.01" value={perAction} onChange={e => setPerAction(e.target.value)} className={field} /></label>
-      <label className="text-xs text-gray-400 space-y-1"><span>Rolling spending cap ($, optional)</span><input type="number" min={0} step="0.01" value={windowCap} onChange={e => setWindowCap(e.target.value)} className={field} /></label>
-      <label className="text-xs text-gray-400 space-y-1"><span>Window length (hours)</span><input type="number" min={0.02} max={720} step="0.01" value={windowHours} onChange={e => setWindowHours(e.target.value)} className={field} /></label>
-      <label className="text-xs text-gray-400 space-y-1"><span>Approval over ($, blank = never)</span><input type="number" min={0} step="0.01" value={threshold} onChange={e => setThreshold(e.target.value)} className={field} /></label>
-      <label className="text-xs text-gray-400 space-y-1 sm:col-span-2"><span>Allowed scopes (comma separated)</span><input value={scopes} onChange={e => setScopes(e.target.value)} className={field} style={{ fontFamily: "'JetBrains Mono', monospace" }} /></label>
-      <label className="flex items-center gap-2 text-xs text-gray-300"><input type="checkbox" checked={always} onChange={e => setAlways(e.target.checked)} className="accent-emerald-500" />Require approval for every action</label>
-      <label className="text-xs text-gray-400 space-y-1 sm:col-span-2 lg:col-span-3">
-        <span>Rules per action type (optional, one line each, parts separated by <code style={mono}>;</code>), e.g. <code style={mono}>pump: always; max 6 per hour; zone in VING1|AUSG1; litres_per_min &lt;= 5000; actions start_pump|stop_pump</code> · <code style={mono}>email: over 50 recipients</code> · <code style={mono}>read: never</code>. Approval here overrides the rule above for that type only; limits are always enforced.</span>
-        <textarea rows={3} value={rulesText} onChange={e => setRulesText(e.target.value)} aria-invalid={rulesError !== null} aria-describedby={rulesError ? `rules-error-${agent.id}` : undefined} className={field} style={{ fontFamily: "'JetBrains Mono', monospace" }} placeholder={'pump: always; max 6 per hour; zone in VING1|AUSG1\npublic_alert: always\nread: never'} />
-        {rulesError && <span id={`rules-error-${agent.id}`} role="alert" className="block text-red-300">{rulesError}</span>}
+      <label className={label}><span className="block">Per-action spending cap ($, blank = no spending)</span><input type="number" min={0} step="0.01" value={perAction} onChange={e => setPerAction(e.target.value)} className="field" /></label>
+      <label className={label}><span className="block">Rolling spending cap ($, optional)</span><input type="number" min={0} step="0.01" value={windowCap} onChange={e => setWindowCap(e.target.value)} className="field" /></label>
+      <label className={label}><span className="block">Window length (hours)</span><input type="number" min={0.02} max={720} step="0.01" value={windowHours} onChange={e => setWindowHours(e.target.value)} className="field" /></label>
+      <label className={label}><span className="block">Approval over ($, blank = never)</span><input type="number" min={0} step="0.01" value={threshold} onChange={e => setThreshold(e.target.value)} className="field" /></label>
+      <label className={`${label} sm:col-span-2`}><span className="block">Allowed scopes (comma separated)</span><input value={scopes} onChange={e => setScopes(e.target.value)} className="field font-mono" /></label>
+      <label className="flex items-center gap-2 text-micro text-ink-2"><input type="checkbox" checked={always} onChange={e => setAlways(e.target.checked)} className="h-4 w-4 accent-[#047857]" />Require approval for every action</label>
+      <label className={`${label} sm:col-span-2 lg:col-span-3`}>
+        <span className="block leading-relaxed">Rules per action type (optional, one line each, parts separated by <code className={code}>;</code>), e.g. <code className={code}>pump: always; max 6 per hour; zone in VING1|AUSG1; litres_per_min &lt;= 5000; actions start_pump|stop_pump</code> · <code className={code}>email: over 50 recipients</code> · <code className={code}>read: never</code>. Approval here overrides the rule above for that type only; limits are always enforced.</span>
+        <textarea rows={3} value={rulesText} onChange={e => setRulesText(e.target.value)} aria-invalid={rulesError !== null} aria-describedby={rulesError ? `rules-error-${agent.id}` : undefined} className="field font-mono" placeholder={'pump: always; max 6 per hour; zone in VING1|AUSG1\npublic_alert: always\nread: never'} />
+        {rulesError && <span id={`rules-error-${agent.id}`} role="alert" className="block text-rose-700">{rulesError}</span>}
       </label>
-      <div className="sm:col-span-2 lg:col-span-3"><button disabled={busy} className="px-4 py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs disabled:opacity-50">Save policy</button></div>
+      <div className="sm:col-span-2 lg:col-span-3"><button disabled={busy} className="btn btn-primary btn-sm">Save policy</button></div>
     </form>
   )
 }

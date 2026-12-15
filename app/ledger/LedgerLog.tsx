@@ -1,0 +1,54 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { RefreshCw } from 'lucide-react'
+import { AegisError, AegisOwner, type DecisionLogEntry } from '@/lib/aegisSDK'
+import { loadSandbox } from '../lib/sandboxStore'
+import { ServerLogPanel } from '../components/ServerLogPanel'
+
+/** Reads this browser's sandbox decision log back from the server. */
+export function LedgerLog() {
+  const [rows, setRows] = useState<DecisionLogEntry[]>([])
+  const [revoked, setRevoked] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  const refresh = useCallback(async () => {
+    const s = loadSandbox()
+    if (!s) return
+    setLoading(true)
+    try {
+      const owner = new AegisOwner(s.ownerKey)
+      const [log, agents] = await Promise.all([owner.decisions({ limit: 30 }), owner.listAgents()])
+      setRows(log)
+      setRevoked(agents.length > 0 && !agents.some(a => a.status === 'active'))
+    } catch (err) {
+      // An expired throwaway owner simply means there is nothing to show yet.
+      if (err instanceof AegisError && err.status === 401) setRows([])
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    refresh()
+  }, [refresh])
+
+  return (
+    <ServerLogPanel
+      rows={rows}
+      revoked={revoked}
+      empty={
+        <>
+          No entries yet. Run an action in the <Link href="/sandbox" className="link">sandbox</Link>.
+        </>
+      }
+      action={
+        <button type="button" onClick={refresh} disabled={loading} className="btn btn-secondary btn-sm" aria-label="Refresh decision log">
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
+          Refresh
+        </button>
+      }
+    />
+  )
+}

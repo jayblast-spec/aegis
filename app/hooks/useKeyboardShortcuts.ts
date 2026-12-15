@@ -5,10 +5,15 @@ export type ShortcutKey = '?' | 'r' | 'e' | 's'
 export function useKeyboardShortcuts(handlers: Partial<Record<ShortcutKey, () => void>>) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if focused on input/textarea
+      // Ignore browser/OS shortcuts (Ctrl+R reload, Cmd+S, …)
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      // Ignore if focused on a form control or editable region
+      const el = document.activeElement as HTMLElement | null
       if (
-        document.activeElement?.tagName === 'INPUT' ||
-        document.activeElement?.tagName === 'TEXTAREA'
+        el?.tagName === 'INPUT' ||
+        el?.tagName === 'TEXTAREA' ||
+        el?.tagName === 'SELECT' ||
+        el?.isContentEditable
       ) {
         return
       }
