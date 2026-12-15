@@ -11,7 +11,7 @@ const policy: PolicyRecord = {
   allowedScopes: ['query', 'read', 'write'],
   scopeRules: {},
 }
-const req =(amountCents: number, scopes: string[] = ['read']) => ({ action: 'a', amountCents, scopes, params: null })
+const req = (amountCents: number, scopes: string[] = ['read']) => ({ action: 'a', amountCents, scopes, params: null, measures: {} })
 
 describe('evaluate (pure decision function)', () => {
   it('allows an action within every limit', () => {

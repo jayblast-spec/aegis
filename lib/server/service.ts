@@ -24,6 +24,8 @@ export interface AgentAuth {
 
 const pendingTtlSeconds = () => intEnv('AEGIS_PENDING_TTL_SECONDS', 900)
 const releaseTtlSeconds = () => intEnv('AEGIS_RELEASE_TTL_SECONDS', 600)
+/** Approval-flood guard: a rogue agent cannot bury its owner in pending requests. */
+const maxPendingPerAgent = () => intEnv('AEGIS_MAX_PENDING_PER_AGENT', 20)
 export const ownerSignupsPerHour = () => intEnv('AEGIS_OWNER_SIGNUPS_PER_HOUR', 10)
 
 function intEnv(name: string, fallback: number): number {
@@ -93,14 +95,18 @@ interface LogEntry {
   action?: string | null
   amountCents?: number | null
   payloadHash?: string | null
+  /** true for actions that actually ran (allowed or released): counted for money windows and rate limits */
   countsTowardSpend?: boolean
+  scopes?: string[] | null
+  measures?: Record<string, number> | null
 }
 
 async function writeLog(q: Queryable, e: LogEntry): Promise<{ id: string; createdAt: string }> {
   const { rows } = await q.query<{ id: string; created_at: Date | string }>(
     `insert into aegis.decision_log
-       (owner_id, agent_id, pending_action_id, event_type, decision, reason, actor_type, actor_id, action, amount_cents, payload_hash, counts_toward_spend)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       (owner_id, agent_id, pending_action_id, event_type, decision, reason, actor_type, actor_id, action, amount_cents, payload_hash,
+        counts_toward_spend, scopes, measures)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb)
      returning id::text as id, created_at`,
     [
       e.ownerId,
@@ -115,6 +121,8 @@ async function writeLog(q: Queryable, e: LogEntry): Promise<{ id: string; create
       e.amountCents ?? null,
       e.payloadHash ?? null,
       e.countsTowardSpend ?? false,
+      e.scopes ?? null,
+      e.measures && Object.keys(e.measures).length ? JSON.stringify(e.measures) : null,
     ],
   )
   return { id: rows[0].id, createdAt: iso(rows[0].created_at) }
@@ -143,8 +151,9 @@ export interface AgentView {
 }
 
 export interface PolicyView {
-  perActionCap: number
-  windowCap: number
+  /** null = this agent may not spend money */
+  perActionCap: number | null
+  windowCap: number | null
   windowSeconds: number
   approvalThreshold: number | null
   alwaysRequireApproval: boolean
@@ -154,17 +163,49 @@ export interface PolicyView {
   updatedAt: string
 }
 
-export type ScopeRuleView = { approval: 'always' } | { approval: 'never' } | { approval: 'over'; threshold: number }
+/** Same shape the API accepts: money thresholds in dollars, other measures in their own units. */
+export interface ScopeRuleView {
+  approval?: 'always' | 'never' | 'over'
+  measure?: string
+  threshold?: number
+  rate?: { max: number; perSeconds: number }
+  allowedValues?: Record<string, Array<string | number | boolean>>
+  maxPerAction?: Record<string, number>
+  allowedActions?: string[]
+}
 
 function scopeRulesView(rules: Record<string, ScopeRule>): Record<string, ScopeRuleView> {
   const out: Record<string, ScopeRuleView> = {}
-  for (const [scope, r] of Object.entries(rules)) out[scope] = r.approval === 'over' ? { approval: 'over', threshold: r.thresholdCents / 100 } : { approval: r.approval }
+  for (const [scope, r] of Object.entries(rules)) {
+    const v: ScopeRuleView = {}
+    if (r.approval) v.approval = r.approval
+    if (r.approval === 'over') {
+      if (r.measure !== undefined) {
+        v.measure = r.measure
+        v.threshold = r.threshold
+      } else if (r.thresholdCents !== undefined) v.threshold = r.thresholdCents / 100
+    }
+    if (r.rate) v.rate = r.rate
+    if (r.allowedValues) v.allowedValues = r.allowedValues
+    if (r.maxPerAction) v.maxPerAction = r.maxPerAction
+    if (r.allowedActions) v.allowedActions = r.allowedActions
+    out[scope] = v
+  }
   return out
 }
 
 function scopeRulesSummary(rules: Record<string, ScopeRule>): string {
-  const parts = Object.entries(rules).map(([s, r]) => `${s}: ${r.approval === 'over' ? 'over ' + fmt(r.thresholdCents) : r.approval}`)
-  return parts.length ? `; per-type approval {${parts.join(', ')}}` : ''
+  const parts = Object.entries(rules).map(([s, r]) => {
+    const bits: string[] = []
+    if (r.approval === 'over') bits.push('over ' + (r.measure !== undefined ? `${r.threshold} ${r.measure}` : fmt(r.thresholdCents ?? 0)))
+    else if (r.approval) bits.push(r.approval)
+    if (r.rate) bits.push(`max ${r.rate.max}/${r.rate.perSeconds}s`)
+    for (const [k, list] of Object.entries(r.allowedValues ?? {})) bits.push(`${k} in [${list.join('|')}]`)
+    for (const [m, lim] of Object.entries(r.maxPerAction ?? {})) bits.push(`${m} <= ${lim}`)
+    if (r.allowedActions) bits.push(`actions [${r.allowedActions.join('|')}]`)
+    return `${s}: ${bits.join(' ')}`
+  })
+  return parts.length ? `; per-type rules {${parts.join(', ')}}` : ''
 }
 
 export async function createAgent(db: Db, ownerId: string, name: unknown) {
@@ -192,8 +233,8 @@ export async function createAgent(db: Db, ownerId: string, name: unknown) {
 }
 
 type PolicyRow = {
-  per_action_cap_cents: number
-  window_cap_cents: number
+  per_action_cap_cents: number | null
+  window_cap_cents: number | null
   window_seconds: number
   approval_threshold_cents: number | null
   always_require_approval: boolean
@@ -207,8 +248,8 @@ const POLICY_COLUMNS = `per_action_cap_cents::float8 as per_action_cap_cents, wi
 
 function toPolicyRecord(r: PolicyRow): PolicyRecord {
   return {
-    perActionCapCents: Number(r.per_action_cap_cents),
-    windowCapCents: Number(r.window_cap_cents),
+    perActionCapCents: r.per_action_cap_cents === null ? null : Number(r.per_action_cap_cents),
+    windowCapCents: r.window_cap_cents === null ? null : Number(r.window_cap_cents),
     windowSeconds: Number(r.window_seconds),
     approvalThresholdCents: r.approval_threshold_cents === null ? null : Number(r.approval_threshold_cents),
     alwaysRequireApproval: r.always_require_approval,
@@ -220,8 +261,8 @@ function toPolicyRecord(r: PolicyRow): PolicyRecord {
 function toPolicyView(r: PolicyRow): PolicyView {
   const p = toPolicyRecord(r)
   return {
-    perActionCap: p.perActionCapCents / 100,
-    windowCap: p.windowCapCents / 100,
+    perActionCap: p.perActionCapCents === null ? null : p.perActionCapCents / 100,
+    windowCap: p.windowCapCents === null ? null : p.windowCapCents / 100,
     windowSeconds: p.windowSeconds,
     approvalThreshold: p.approvalThresholdCents === null ? null : p.approvalThresholdCents / 100,
     alwaysRequireApproval: p.alwaysRequireApproval,
@@ -341,7 +382,11 @@ export async function setPolicy(db: Db, ownerId: string, agentId: unknown, polic
       ownerId,
       agentId,
       eventType: 'policy_set',
-      reason: `Policy set: per-action ${fmt(policy.perActionCapCents)}, ${fmt(policy.windowCapCents)} per ${policy.windowSeconds}s, approval ${
+      reason: `Policy set: ${
+        policy.perActionCapCents === null
+          ? 'no spending'
+          : `per-action ${fmt(policy.perActionCapCents)}, ${fmt(policy.windowCapCents ?? policy.perActionCapCents)} per ${policy.windowSeconds}s`
+      }, approval ${
         policy.alwaysRequireApproval ? 'always' : policy.approvalThresholdCents === null ? 'never' : 'over ' + fmt(policy.approvalThresholdCents)
       }, scopes [${policy.allowedScopes.join(', ')}]${scopeRulesSummary(policy.scopeRules)}`,
       actorType: 'owner',
@@ -399,6 +444,8 @@ export async function enforce(db: Db, auth: AgentAuth, body: Record<string, unkn
         amountCents: req.amountCents,
         payloadHash: hash,
         countsTowardSpend: extra.counts ?? false,
+        scopes: req.scopes,
+        measures: req.measures,
       })
       const out: EnforceBody = {
         allowed: decision === 'ALLOWED',
@@ -456,7 +503,7 @@ export async function enforce(db: Db, auth: AgentAuth, body: Record<string, unkn
       }
       if (!policyRow) return finish('BLOCKED', 'No policy set for this agent (fail closed)', { eventType: 'release', pendingActionId: p.id })
       const policy = toPolicyRecord(policyRow)
-      const ev = evaluate(policy, req, await windowSpent(q, auth.agentId, policy.windowSeconds), true)
+      const ev = evaluate(policy, req, await windowSpent(q, auth.agentId, policy.windowSeconds), true, await scopeRunCounts(q, auth.agentId, policy, req))
       if (ev.decision !== 'ALLOWED') return finish('BLOCKED', ev.reason, { eventType: 'release', pendingActionId: p.id })
       const consumed = await q.query(
         "update aegis.pending_actions set status = 'consumed', consumed_at = now() where id = $1 and status = 'approved' returning id",
@@ -473,9 +520,16 @@ export async function enforce(db: Db, auth: AgentAuth, body: Record<string, unkn
     // ---- normal decision
     if (!policyRow) return finish('BLOCKED', 'No policy set for this agent (fail closed)')
     const policy = toPolicyRecord(policyRow)
-    const ev = evaluate(policy, req, await windowSpent(q, auth.agentId, policy.windowSeconds))
+    const ev = evaluate(policy, req, await windowSpent(q, auth.agentId, policy.windowSeconds), false, await scopeRunCounts(q, auth.agentId, policy, req))
 
     if (ev.decision === 'REQUIRES_APPROVAL') {
+      const open = await q.query<{ n: number | string }>(
+        "select count(*)::int as n from aegis.pending_actions where agent_id = $1 and status = 'pending' and expires_at > now()",
+        [auth.agentId],
+      )
+      if (Number(open.rows[0].n) >= maxPendingPerAgent()) {
+        return finish('BLOCKED', `Too many approvals already waiting for this agent (${open.rows[0].n}); decide or let them expire first`)
+      }
       const created = await q.query<{ id: string; expires_at: Date }>(
         `insert into aegis.pending_actions (owner_id, agent_id, action, request, payload_hash, amount_cents, scopes, expires_at)
          values ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(secs => $8))
@@ -486,6 +540,22 @@ export async function enforce(db: Db, auth: AgentAuth, body: Record<string, unkn
     }
     return finish(ev.decision, ev.reason, { counts: ev.decision === 'ALLOWED' })
   })
+}
+
+/** How many times each rate-limited action type in this request already ran inside its own window. */
+async function scopeRunCounts(q: Queryable, agentId: string, policy: PolicyRecord, req: { scopes: string[] }): Promise<Record<string, number>> {
+  const out: Record<string, number> = {}
+  for (const s of req.scopes) {
+    const rate = policy.scopeRules?.[s]?.rate
+    if (!rate) continue
+    const { rows } = await q.query<{ n: number | string }>(
+      `select count(*)::int as n from aegis.decision_log
+        where agent_id = $1 and counts_toward_spend and $2 = any(scopes) and created_at > now() - make_interval(secs => $3)`,
+      [agentId, s, rate.perSeconds],
+    )
+    out[s] = Number(rows[0].n)
+  }
+  return out
 }
 
 async function windowSpent(q: Queryable, agentId: string, windowSeconds: number): Promise<number> {

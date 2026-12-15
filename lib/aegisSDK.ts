@@ -2,11 +2,24 @@
 
 export type Decision = 'ALLOWED' | 'BLOCKED' | 'REQUIRES_APPROVAL'
 
-/** Approval rule for one action type (scope). Thresholds are in dollars. */
-export type ScopeRule = { approval: 'always' } | { approval: 'never' } | { approval: 'over'; threshold: number }
+/**
+ * Rule for one action type (scope). Every field is optional.
+ * approval 'over' uses `threshold` in dollars, or in `measure` units when a measure is named.
+ */
+export interface ScopeRule {
+  approval?: 'always' | 'never' | 'over'
+  threshold?: number
+  measure?: string
+  rate?: { max: number; perSeconds: number }
+  allowedValues?: Record<string, Array<string | number | boolean>>
+  maxPerAction?: Record<string, number>
+  /** The only action names allowed under this type. */
+  allowedActions?: string[]
+}
 
 export interface Policy {
-  perActionCap: number
+  /** Omit to forbid spending entirely (money-free agents). */
+  perActionCap?: number
   windowCap?: number
   windowSeconds?: number
   approvalThreshold?: number | null
@@ -16,7 +29,10 @@ export interface Policy {
   scopeRules?: Record<string, ScopeRule>
 }
 
-export interface PolicyView extends Required<Omit<Policy, 'approvalThreshold'>> {
+export interface PolicyView extends Required<Omit<Policy, 'approvalThreshold' | 'perActionCap' | 'windowCap'>> {
+  /** null = this agent may not spend money */
+  perActionCap: number | null
+  windowCap: number | null
   approvalThreshold: number | null
   updatedAt: string
 }
@@ -36,6 +52,8 @@ export interface EnforceRequest {
   cost?: number
   scopes?: string[]
   params?: Record<string, unknown>
+  /** Named measures of this action, e.g. { litres_per_min: 1200 } (money goes in `cost`). Bound into the approval. */
+  measures?: Record<string, number>
   approvalToken?: string
 }
 

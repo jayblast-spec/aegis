@@ -57,28 +57,40 @@ Creates an owner account. Rate-limited per network (10 per hour by default).
 | `approvalThreshold` | Actions costing more than this are held; `null` = never | `null` |
 | `alwaysRequireApproval` | Hold every action | `false` |
 | `allowedScopes` | Allow-list; any other requested scope is blocked | `[]` |
-| `scopeRules` | Approval rule per action type (scope), overriding the agent-wide rule for that scope only. Keys must be in `allowedScopes`. Each value is `{"approval":"always"}`, `{"approval":"never"}` or `{"approval":"over","threshold":<dollars>}` | `{}` |
+| `scopeRules` | Rules per action type (scope); keys must be in `allowedScopes`. See below | `{}` |
 
-Example: an operations agent where physical actions always need a person, small purchases go through and reads never wait:
+**Money is optional.** Omit `perActionCap` (and `windowCap`) for an agent that never spends: any request with a non-zero `cost` is then blocked, and every request must declare its action type in `scopes`. A policy must allow at least one action type or set a spending cap. Unknown fields are rejected, so a typo can never silently weaken a policy.
+
+**Rules per action type.** Every field is optional:
+
+| Field | Kind | Meaning |
+|---|---|---|
+| `approval` | approval | `"always"`, `"never"`, or `"over"` with `threshold` (dollars) or with `measure` + `threshold` (that measure's units). Overrides the agent-wide approval rule for this type only |
+| `rate` | hard limit | `{ "max": 6, "perSeconds": 3600 }`: how many times this type may run per rolling window (counts allowed and released actions) |
+| `allowedValues` | hard limit | `{ "zone": ["VING1", "AUSG1"] }`: request `params.zone` must be exactly one of these (missing = blocked) |
+| `maxPerAction` | hard limit | `{ "litres_per_min": 5000 }`: per-action limit on a named measure; the request must report it (missing = blocked) |
+| `allowedActions` | hard limit | `["start_pump", "stop_pump"]`: the only action names this type may carry, so a dangerous action cannot be mislabelled as a harmless type |
+
+Example: a flood-control agent with no money at all:
 
 ```json
 {
   "agentId": "uuid",
   "policy": {
-    "perActionCap": 500,
-    "windowCap": 2000,
-    "approvalThreshold": 100,
-    "allowedScopes": ["pump", "purchase", "read"],
+    "allowedScopes": ["pump", "barrier", "public_alert", "read"],
     "scopeRules": {
-      "pump": { "approval": "always" },
-      "purchase": { "approval": "over", "threshold": 200 },
+      "pump": { "approval": "always", "rate": { "max": 6, "perSeconds": 3600 },
+                "allowedValues": { "zone": ["VING1", "AUSG1"] }, "maxPerAction": { "litres_per_min": 5000 },
+                "allowedActions": ["start_pump", "stop_pump"] },
+      "barrier": { "approval": "always", "rate": { "max": 2, "perSeconds": 3600 } },
+      "public_alert": { "approval": "always" },
       "read": { "approval": "never" }
     }
   }
 }
 ```
 
-Scope rules never relax the hard limits: the per-action cap, the scope allow-list and the rolling window are checked first. When one request carries several scopes, the strictest rule wins.
+Hard limits are always checked before approval and re-checked on release; a rule can never relax them. When one request carries several scopes, every scope's limits apply and the strictest approval wins. At most 20 approvals (`AEGIS_MAX_PENDING_PER_AGENT`) may wait per agent; beyond that new requests are blocked, so an agent cannot flood its owner.
 
 `200 { "agentId", "policy" }`. `404` if the agent does not belong to the caller. `GET /api/policies?agentId=…` reads one; without `agentId` it lists all of the owner's.
 
@@ -88,9 +100,11 @@ Scope rules never relax the hard limits: the per-action cap, the scope allow-lis
 { "action": "pay_invoice", "cost": 450, "scopes": ["payments"], "params": { "invoice": "INV-1" } }
 ```
 
-`params` is optional free-form JSON (max 8 KB) describing the exact action; it is part of the payload hash.
+Or, for an action with no money: `{ "action": "start_pump", "scopes": ["pump"], "params": { "zone": "VING1" }, "measures": { "litres_per_min": 1200 } }`
 
-Decision order: agent revoked → no policy (fail closed) → per-action cap → scopes → rolling window → approval rule (per-scope rule where set, otherwise the agent-wide rule; strictest wins).
+`params` is optional free-form JSON (max 8 KB) describing the exact action; it is part of the payload hash. `measures` is optional: up to 16 named non-negative numbers (money is `cost`, never a measure); when present they are part of the payload hash too, so an approved action cannot be replayed with different quantities.
+
+Decision order: agent revoked → no policy (fail closed) → money (spending allowed? per-action cap) → scopes → per type: action names, allowed values, measures → rolling money window → rate per type → pending-approval cap → approval rule (per-scope rule where set, otherwise the agent-wide rule; strictest wins).
 
 | Status | Decision | Body extras |
 |---|---|---|

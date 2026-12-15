@@ -460,3 +460,99 @@ describe('approval rules per action type (scope rules)', () => {
     expect(held.body.reason).toBe('Cost $450.00 exceeds approval threshold $100.00. Human approval required.')
   })
 })
+
+describe('universal actions: money-free agents, rates, allowed values, measures (end to end)', () => {
+  const FLOOD = {
+    allowedScopes: ['pump', 'read'],
+    scopeRules: {
+      pump: {
+        approval: 'always',
+        rate: { max: 1, perSeconds: 3600 },
+        allowedValues: { zone: ['VING1', 'AUSG1'] },
+        maxPerAction: { litres_per_min: 5000 },
+        allowedActions: ['start_pump'],
+      },
+      read: { approval: 'never', rate: { max: 2, perSeconds: 3600 }, allowedActions: ['read_gauge'] },
+    },
+  }
+  const PUMP = { action: 'start_pump', scopes: ['pump'], params: { zone: 'VING1' }, measures: { litres_per_min: 1200 } }
+
+  it('stores a policy with no money at all and returns it exactly', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey, FLOOD)
+    const read = await call(policies.GET(request('GET', `/api/policies?agentId=${a.id}`, o.ownerKey)))
+    expect(read.body.policy.perActionCap).toBeNull()
+    expect(read.body.policy.windowCap).toBeNull()
+    expect(read.body.policy.scopeRules).toEqual(FLOOD.scopeRules)
+  })
+
+  it('enforces values, measures, action names and spending ban through the API', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey, FLOOD)
+    expect((await enforce(a.key, { ...PUMP, params: { zone: 'MACG1' } })).status).toBe(403)
+    expect((await enforce(a.key, { ...PUMP, measures: {} })).status).toBe(403)
+    expect((await enforce(a.key, { ...PUMP, measures: { litres_per_min: 9000 } })).status).toBe(403)
+    expect((await enforce(a.key, { ...PUMP, action: 'start_pump', scopes: ['read'] })).status).toBe(403)
+    expect((await enforce(a.key, { action: 'read_gauge', scopes: ['read'], cost: 1 })).status).toBe(403)
+    expect((await enforce(a.key, PUMP)).status).toBe(202)
+  })
+
+  it('binds measures into the approval: a changed measure cannot ride an approved token', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey, FLOOD)
+    const held = await enforce(a.key, PUMP)
+    expect((await decide(o.ownerKey, held.body.pendingActionId, true)).status).toBe(200)
+    const token = (await poll(a.key, held.body.pendingActionId)).body.approvalToken
+    expect((await enforce(a.key, { ...PUMP, measures: { litres_per_min: 4999 }, approvalToken: token })).status).toBe(403)
+    expect((await enforce(a.key, { ...PUMP, approvalToken: token })).status).toBe(200)
+  })
+
+  it('counts rate limits from what actually ran, including released approvals', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey, FLOOD)
+    // reads: max 2 per hour
+    expect((await enforce(a.key, { action: 'read_gauge', scopes: ['read'] })).status).toBe(200)
+    expect((await enforce(a.key, { action: 'read_gauge', scopes: ['read'] })).status).toBe(200)
+    const third = await enforce(a.key, { action: 'read_gauge', scopes: ['read'] })
+    expect(third.status).toBe(403)
+    expect(third.body.reason).toContain('limit is 2')
+    // pump: max 1 per hour; the released pump counts, so the next one is blocked before it can even be queued
+    const held = await enforce(a.key, PUMP)
+    await decide(o.ownerKey, held.body.pendingActionId, true)
+    const token = (await poll(a.key, held.body.pendingActionId)).body.approvalToken
+    expect((await enforce(a.key, { ...PUMP, approvalToken: token })).status).toBe(200)
+    expect((await enforce(a.key, PUMP)).status).toBe(403)
+    const logged = await t.admin<{ scopes: string[]; measures: Record<string, number> | null }>(
+      "select scopes, measures from aegis.decision_log where agent_id = $1 and event_type = 'release' and decision = 'ALLOWED'",
+      [a.id],
+    )
+    expect(logged[0].scopes).toEqual(['pump'])
+    expect(logged[0].measures).toEqual({ litres_per_min: 1200 })
+  })
+
+  it('stops a rogue agent flooding its owner with approval requests', async () => {
+    const prev = process.env.AEGIS_MAX_PENDING_PER_AGENT
+    process.env.AEGIS_MAX_PENDING_PER_AGENT = '3'
+    try {
+      const o = await newOwner()
+      const a = await newAgent(o.ownerKey, { allowedScopes: ['pump'], scopeRules: { pump: { approval: 'always' } } })
+      for (let i = 0; i < 3; i++) expect((await enforce(a.key, { action: `start_pump_${i}`, scopes: ['pump'] })).status).toBe(202)
+      const flood = await enforce(a.key, { action: 'start_pump_4', scopes: ['pump'] })
+      expect(flood.status).toBe(403)
+      expect(flood.body.reason).toContain('Too many approvals already waiting')
+    } finally {
+      if (prev === undefined) delete process.env.AEGIS_MAX_PENDING_PER_AGENT
+      else process.env.AEGIS_MAX_PENDING_PER_AGENT = prev
+    }
+  })
+
+  it('rejects typos and reserved names instead of silently weakening the policy', async () => {
+    const o = await newOwner()
+    const a = await newAgent(o.ownerKey)
+    const put = (policy: Json) => call(policies.PUT(request('PUT', '/api/policies', o.ownerKey, { agentId: a.id, policy })))
+    expect((await put({ allowedScopes: ['pump'], alwaysRequireApprovel: true })).status).toBe(400)
+    expect((await put({ allowedScopes: ['pump'], scopeRules: { pump: { rate: { max: 1, perSecond: 60 } } } })).status).toBe(400)
+    expect((await put(JSON.parse('{"allowedScopes":["pump"],"scopeRules":{"pump":{"allowedValues":{"__proto__":["x"]}}}}'))).status).toBe(400)
+    expect((await put({})).status).toBe(400) // must grant something concrete
+  })
+})

@@ -54,10 +54,16 @@ export interface ActionPayload {
   amountCents: number
   scopes: string[]
   params: Record<string, unknown> | null
+  measures?: Record<string, number>
 }
 
-/** Hash that binds an approval to one exact action: agent, action, amount, scopes and params. */
+/**
+ * Hash that binds an approval to one exact action: agent, action, amount,
+ * scopes, params and (when present) named measures. Requests without measures
+ * hash exactly as before, so approvals issued earlier stay valid.
+ */
 export function payloadHash(p: ActionPayload): string {
+  const hasMeasures = !!p.measures && Object.keys(p.measures).length > 0
   return sha256Hex(
     canonicalJson({
       agentId: p.agentId,
@@ -65,6 +71,7 @@ export function payloadHash(p: ActionPayload): string {
       amountCents: p.amountCents,
       scopes: [...p.scopes].sort(),
       params: p.params ?? null,
+      ...(hasMeasures ? { measures: p.measures } : {}),
     }),
   )
 }
