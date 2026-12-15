@@ -14,7 +14,7 @@ module.exports = {
         night: { DEFAULT: '#1c1c1c', soft: '#202020', line: '#2e2e2e' },
       },
       fontFamily: {
-        sans: ['Geist', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
+        sans: ['var(--font-geist)', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
         mono: ['ui-monospace', 'Menlo', 'Monaco', 'Consolas', '"Liberation Mono"', 'monospace'],
       },
       fontSize: {

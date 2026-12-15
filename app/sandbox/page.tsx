@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { SITE_URL } from '@/lib/site'
 import { PageShell, NextStep } from '../components/PageShell'
 import { SandboxClient } from './SandboxClient'
+import { MotionProvider } from '../components/MotionProvider'
 
 export const metadata: Metadata = {
   title: 'Sandbox — Interactive Agent Governance Sandbox | Aegis',
@@ -12,7 +13,9 @@ export const metadata: Metadata = {
 export default function SandboxPage() {
   return (
     <PageShell>
-      <SandboxClient />
+      <MotionProvider>
+        <SandboxClient />
+      </MotionProvider>
       <NextStep href="/ledger" label="Next" title="Every decision, on the record" />
     </PageShell>
   )

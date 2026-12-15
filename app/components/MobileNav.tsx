@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { NAV_LINKS, isActivePath } from '../lib/siteNav'
 
@@ -37,15 +36,10 @@ export function MobileNav() {
         {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
+      {isOpen && (
+          <div
             id="mobile-menu"
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="absolute left-0 right-0 top-16 border-b border-hairline bg-canvas shadow-float lg:hidden"
+            className="menu-enter absolute left-0 right-0 top-16 border-b border-hairline bg-canvas shadow-float lg:hidden"
           >
             <nav aria-label="Mobile" className="container-page flex flex-col gap-1 py-3">
               {NAV_LINKS.map(link => {
@@ -66,9 +60,8 @@ export function MobileNav() {
                 Try the Sandbox
               </Link>
             </nav>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </>
   )
 }

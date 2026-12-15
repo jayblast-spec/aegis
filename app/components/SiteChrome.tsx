@@ -28,17 +28,14 @@ export function AegisLogo({ compact = false }: { compact?: boolean }) {
 export function SiteHeader() {
   const pathname = usePathname()
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-hairline bg-canvas/90 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/80">
+    <header className="sticky top-0 z-50 w-full border-b border-hairline bg-canvas">
       <div className="container-page flex h-16 items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <Link href="/" aria-label="Aegis home" className="rounded-sm">
             <AegisLogo />
           </Link>
           <div className="hidden items-center gap-2 rounded-full border border-hairline bg-canvas px-2.5 py-1 text-micro xl:flex">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-75 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
-            </span>
+            <span className="inline-flex h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
             <span className="font-mono text-ink-mute">
               SANDBOX: <span className="font-semibold text-brand-text">LIVE</span>
             </span>

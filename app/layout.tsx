@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from 'next'
+import { Geist } from 'next/font/google'
 import './globals.css'
 import { SITE_URL } from '@/lib/site'
-import { MotionProvider } from './components/MotionProvider'
+
+// Self-hosted at build time with a size-matched fallback, so the font swap causes no layout shift.
+const geist = Geist({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap', variable: '--font-geist' })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -11,14 +14,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' }
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="en" className={geist.variable}>
       <body>
-        <MotionProvider>{children}</MotionProvider>
+        {children}
       </body>
     </html>
   )
