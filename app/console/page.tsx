@@ -6,6 +6,7 @@ import { LayoutDashboard } from 'lucide-react'
 import { PageShell, Eyebrow } from '../components/PageShell'
 import { AegisError, AegisOwner, type AgentView, type ApproverView, type DecisionLogEntry, type PendingAction, type ScopeRule } from '@/lib/aegisSDK'
 import { DecisionTable } from '../components/DecisionTable'
+import { CONNECT_APPS, safeStartUrl } from '../lib/connectApps'
 
 const OWNER_KEY_STORAGE = 'aegis.ownerKey'
 const panel = 'card p-5 sm:p-6'
@@ -192,6 +193,8 @@ export default function ConsolePage() {
                   <button type="button" onClick={signOut} className="btn btn-secondary btn-sm">Sign out</button>
                 </div>
               </section>
+
+              {!isApprover && <ConnectAppPanel />}
 
               {!isApprover && <section className={`${panel} space-y-5`}>
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -449,5 +452,47 @@ function PolicyEditor({ agent, busy, onSave }: { agent: AgentView; busy: boolean
       </label>
       <div className="sm:col-span-2 lg:col-span-3"><button disabled={busy} className="btn btn-primary btn-sm">Save policy</button></div>
     </form>
+  )
+}
+
+/** Connect an app with one button: the app then asks for exactly what it needs and you approve. */
+function ConnectAppPanel() {
+  const [other, setOther] = useState('')
+  const [otherError, setOtherError] = useState<string | null>(null)
+  return (
+    <section className={`${panel} space-y-4`}>
+      <div>
+        <h2 className={sectionTitle}>Connect an app</h2>
+        <p className="mt-1 max-w-2xl text-sm text-ink-mute">Pick an app. It will show you, in plain words, what it wants to do. You choose what it may do and who approves, then press Approve. No keys to copy.</p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {CONNECT_APPS.map(app => (
+          <li key={app.site} className="flex flex-col justify-between gap-3 rounded-md border border-hairline p-4">
+            <div>
+              <p className="font-medium text-ink">{app.name} <span className="font-normal text-ink-mute">· {app.site}</span></p>
+              <p className="mt-1 text-sm text-ink-mute">{app.description}</p>
+            </div>
+            <a href={app.startUrl} className="btn btn-primary self-start">Connect {app.name}</a>
+          </li>
+        ))}
+      </ul>
+      <details className="text-sm">
+        <summary className="cursor-pointer text-ink-mute hover:text-ink">Another app gave me a connect link</summary>
+        <form
+          className="mt-3 flex flex-col gap-2 sm:flex-row"
+          onSubmit={e => {
+            e.preventDefault()
+            const url = safeStartUrl(other)
+            if (!url) return setOtherError('Paste the full https:// link the app gave you.')
+            window.location.assign(url)
+          }}
+        >
+          <label htmlFor="other-app" className="sr-only">Connect link</label>
+          <input id="other-app" value={other} onChange={e => { setOther(e.target.value); setOtherError(null) }} placeholder="https://…" className="field" />
+          <button type="submit" className="btn btn-secondary shrink-0">Continue</button>
+        </form>
+        {otherError && <p className="mt-2 text-rose-700">{otherError}</p>}
+      </details>
+    </section>
   )
 }

@@ -211,7 +211,7 @@ interface LogEntry {
   ownerId: string
   agentId: string | null
   pendingActionId?: string | null
-  eventType: 'enforce' | 'release' | 'approve' | 'deny' | 'expire' | 'revoke' | 'policy_set' | 'agent_created' | 'approver_added' | 'approver_revoked' | 'cancel'
+  eventType: 'enforce' | 'release' | 'approve' | 'deny' | 'expire' | 'revoke' | 'policy_set' | 'agent_created' | 'approver_added' | 'approver_revoked' | 'cancel' | 'app_connected'
   decision?: Decision | null
   reason: string
   actorType: 'owner' | 'agent' | 'system' | 'approver'
@@ -225,7 +225,7 @@ interface LogEntry {
   measures?: Record<string, number> | null
 }
 
-async function writeLog(q: Queryable, e: LogEntry): Promise<{ id: string; createdAt: string }> {
+export async function writeLog(q: Queryable, e: LogEntry): Promise<{ id: string; createdAt: string }> {
   const { rows } = await q.query<{ id: string; created_at: Date | string }>(
     `insert into aegis.decision_log
        (owner_id, agent_id, pending_action_id, event_type, decision, reason, actor_type, actor_id, action, amount_cents, payload_hash,
