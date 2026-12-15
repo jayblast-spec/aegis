@@ -62,12 +62,12 @@ export default function EnforcementSelfTest() {
     <div className="min-h-screen bg-canvas-soft px-5 py-10 text-ink sm:px-10">
       <main className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-center justify-between">
-          <Link href="/" aria-label="Aegis home">
+          <Link href="/" aria-label="AegisTrust home">
             <AegisLogo compact />
           </Link>
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-ink-mute hover:text-ink">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Aegis
+            AegisTrust
           </Link>
         </div>
         <div className="card space-y-5 p-6 sm:p-8">

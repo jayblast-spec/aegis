@@ -14,8 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const c = getComparison(slug)
   if (!c) return {}
-  const title = `Aegis vs. ${c.name}: Honest Comparison (2026)`
-  const description = `How Aegis, the independent rulebook and approval desk for AI agent actions, compares to ${c.name} on use case, features, pricing, and ease of use.`
+  const title = `AegisTrust vs. ${c.name}: Honest Comparison (2026)`
+  const description = `How AegisTrust, the independent rulebook and approval desk for AI agent actions, compares to ${c.name} on use case, features, pricing, and ease of use.`
   return {
     title,
     description,
@@ -36,9 +36,9 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: 'Aegis',
+    name: 'AegisTrust',
     description: 'Independent trust and delegation for AI agents: every action is allowed, held for approval, or blocked by the owner’s rules.',
-    brand: { '@type': 'Brand', name: 'Aegis' },
+    brand: { '@type': 'Brand', name: 'AegisTrust' },
   }
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -55,7 +55,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
       { '@type': 'ListItem', position: 2, name: 'Compare', item: `${SITE_URL}/compare` },
-      { '@type': 'ListItem', position: 3, name: `Aegis vs. ${c.name}`, item: `${SITE_URL}/compare/${c.slug}` },
+      { '@type': 'ListItem', position: 3, name: `AegisTrust vs. ${c.name}`, item: `${SITE_URL}/compare/${c.slug}` },
     ],
   }
 
@@ -75,17 +75,17 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
       <PageShell>
         <PageIntro
           eyebrow={c.category}
-          title={`Aegis vs. ${c.name}`}
+          title={`AegisTrust vs. ${c.name}`}
           crumb={
             <>
-              <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden="true">/</span> <Link href="/compare" className="hover:text-ink">Compare</Link> <span aria-hidden="true">/</span> <span aria-current="page">Aegis vs. {c.name}</span>
+              <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden="true">/</span> <Link href="/compare" className="hover:text-ink">Compare</Link> <span aria-hidden="true">/</span> <span aria-current="page">AegisTrust vs. {c.name}</span>
             </>
           }
         >
           <p>{c.oneLiner}</p>
           <div className="flex items-start gap-2 rounded-md border border-emerald-200 bg-brand-tint p-4 text-sm text-ink-2">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-text" aria-hidden="true" />
-            <span>{c.name} and Aegis overlap but focus on different jobs. Aegis is a live enforcement API: before an agent acts, it calls Aegis and the action is allowed, held for human approval, or blocked on the server.</span>
+            <span>{c.name} and AegisTrust overlap but focus on different jobs. AegisTrust is a live enforcement API: before an agent acts, it calls AegisTrust and the action is allowed, held for human approval, or blocked on the server.</span>
           </div>
         </PageIntro>
 
@@ -94,7 +94,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
             <h2 className={sectionTitle}>Core use case</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="card p-6">
-                <h3 className="mb-2 font-mono text-micro font-semibold text-brand-text">AEGIS</h3>
+                <h3 className="mb-2 font-mono text-micro font-semibold text-brand-text">AEGISTRUST</h3>
                 <p className="text-sm leading-relaxed text-ink-2">{c.useCaseAegis}</p>
               </div>
               <div className="card p-6">
@@ -111,7 +111,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
                 <thead>
                   <tr className="border-b border-hairline bg-canvas-soft font-mono text-micro uppercase text-ink-mute">
                     <th scope="col" className="px-5 py-4 font-medium">Dimension</th>
-                    <th scope="col" className="px-5 py-4 font-semibold text-brand-text">Aegis</th>
+                    <th scope="col" className="px-5 py-4 font-semibold text-brand-text">AegisTrust</th>
                     <th scope="col" className="px-5 py-4 font-medium">{c.name}</th>
                   </tr>
                 </thead>
@@ -132,8 +132,8 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
             <h2 className={sectionTitle}>Pros &amp; cons</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
-                { title: 'Aegis — strengths', items: c.prosAegis, pro: true },
-                { title: 'Aegis — limits', items: c.consAegis, pro: false },
+                { title: 'AegisTrust — strengths', items: c.prosAegis, pro: true },
+                { title: 'AegisTrust — limits', items: c.consAegis, pro: false },
                 { title: `${c.name} — strengths`, items: c.prosOther, pro: true },
                 { title: `${c.name} — limits`, items: c.consOther, pro: false },
               ].map(block => (
@@ -174,7 +174,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
             <div className="flex flex-wrap gap-3">
               {related.map(r => (
                 <Link key={r.slug} href={`/compare/${r.slug}`} className="btn btn-secondary">
-                  Aegis vs. {r.name} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  AegisTrust vs. {r.name} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               ))}
               <Link href="/compare" className="btn btn-primary">

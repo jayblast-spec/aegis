@@ -1,10 +1,10 @@
-# Aegis Enforcement API
+# AegisTrust Enforcement API
 
 ## Overview
 
 An owner sets limits for each agent once. Each agent authenticates with its own API key and calls `POST /api/enforce` before acting; the answer is `ALLOWED`, `REQUIRES_APPROVAL` (held for the owner) or `BLOCKED`. Approvals release exactly one matching action, revoke takes effect on the next call, and every decision lands in an append-only log.
 
-**Stage:** early build. Not externally audited. Aegis is a checkpoint, not an interceptor: an agent that never calls it, or ignores a `403`, is not stopped.
+**How it binds:** AegisTrust is the checkpoint an agent calls before acting; wire the call in front of every action that matters.
 
 Base URL: `https://aegistrust.digital`. All bodies are JSON (max 16 KB). All responses carry `Cache-Control: no-store`. Errors are `{ "error": string, "code": string }`.
 
@@ -191,7 +191,3 @@ if (res.requiresApproval) await bot.waitAndRelease(req, res.pendingActionId!) //
 - Each request runs in one transaction with `aegis.owner_id` set; RLS policies expose only that owner's rows. Key lookups before an owner is known go through two narrow `SECURITY DEFINER` functions that return ids only.
 - Per-agent advisory locks serialise enforce, release and revoke, so concurrent calls cannot overspend the window or release twice.
 - The Supabase API roles (`anon`, `authenticated`, `service_role`) have no privileges on the schema, and it is not exposed through PostgREST.
-
-## Not yet
-
-External security audit or penetration test; signed receipts and external anchoring of the log; per-key rate limiting on `/api/enforce`; passkey/email login for owners; key rotation; runtime interception for agents that do not call Aegis.

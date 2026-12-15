@@ -10,7 +10,7 @@ const explore = [
   { href: '/ledger', icon: FileCheck2, kind: 'Record', title: 'Every decision, on the record', body: 'Each decision, approval, denial and revoke goes to an append-only log.', tags: ['append-only', 'audit'] },
   { href: '/thesis', icon: Sparkles, kind: 'Thesis', title: 'The trust layer every agent will need', body: 'As agents act for people, someone has to hold the boundary.', tags: ['why now'] },
   { href: '/neutrality', icon: Scale, kind: 'Vision', title: 'Neutral by design', body: 'Platforms build the intelligence; people keep the authority.', tags: ['portable', 'independent'] },
-  { href: '/compare', icon: GitCompare, kind: 'Compare', title: 'How Aegis compares', body: 'Researched comparisons with the platforms that already solve parts of this.', tags: ['Auth0', 'Permit.io', 'Cerbos'] },
+  { href: '/compare', icon: GitCompare, kind: 'Compare', title: 'How AegisTrust compares', body: 'Researched comparisons with the platforms that already solve parts of this.', tags: ['Auth0', 'Permit.io', 'Cerbos'] },
 ]
 
 const agentKinds = [
@@ -23,7 +23,7 @@ const agentKinds = [
 ]
 
 const steps = [
-  { n: '01', title: 'Create an owner key', body: 'Open the console and create an owner account. The key is shown once; Aegis keeps only its hash.' },
+  { n: '01', title: 'Create an owner key', body: 'Open the console and create an owner account. The key is shown once; AegisTrust keeps only its hash.' },
   { n: '02', title: 'Register an agent, set rules', body: 'Each agent gets its own key. Write rules per action type, and add people who can approve if you want more than one.' },
   { n: '03', title: 'Ask before acting', body: 'The agent calls /api/enforce before every action and gets allowed, held for approval, or blocked.' },
 ]
@@ -51,7 +51,7 @@ export default function Home() {
             sizes="(min-width: 768px) 340px, 240px"
             width={340}
             height={340}
-            alt="Aegis shield: Independent Trust and Delegation"
+            alt="AegisTrust shield: Independent Trust and Delegation"
             fetchPriority="high"
             className="mx-auto h-60 w-60 rounded-[36px] shadow-[0_24px_60px_-20px_rgba(4,120,87,0.55)] ring-1 ring-black/10 md:h-[340px] md:w-[340px] md:rounded-[48px]"
           />
@@ -59,14 +59,14 @@ export default function Home() {
             Every AI action, checked <span className="accent">before</span> it happens.
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-body-lg text-ink-mute">
-            Aegis sits between your agents and the real world. Each action is allowed, held for your approval, or blocked, by rules you set once.
+            AegisTrust sits between your agents and the real world. Each action is allowed, held for your approval, or blocked, by rules you set once.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/sandbox" className="btn btn-primary btn-lg">
               Try the sandbox
             </Link>
             <Link href="#what" className="btn btn-secondary btn-lg">
-              What is Aegis?
+              What is AegisTrust?
             </Link>
           </div>
           <p className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-1 text-caption text-ink-mute">
@@ -82,13 +82,13 @@ export default function Home() {
         </div>
       </section>
 
-      {/* What is Aegis */}
+      {/* What is AegisTrust */}
       <section id="what" className="scroll-mt-20 border-b border-hairline">
         <div className="container-page py-16 md:py-24">
-          <SectionLabel href="/platform" linkLabel="How it works">What is Aegis?</SectionLabel>
+          <SectionLabel href="/platform" linkLabel="How it works">What is AegisTrust?</SectionLabel>
           <h2 className="mt-6 max-w-3xl text-display-md text-ink md:text-display-lg">Your agents keep working while you&rsquo;re away. Inside your rules.</h2>
           <p className="mt-6 max-w-3xl text-body-lg text-ink-mute">
-            Any agent that can make an HTTPS request asks Aegis before it acts. Rules are per action type and need no money involved: a pump, a public alert and a payment each get their own.
+            Any agent that can make an HTTPS request asks AegisTrust before it acts. Rules are per action type and need no money involved: a pump, a public alert and a payment each get their own.
           </p>
           <div className="mt-12 grid gap-10 md:grid-cols-3">
             <div>
@@ -118,7 +118,7 @@ export default function Home() {
           <div className="mt-8 grid grid-cols-1 border border-hairline md:grid-cols-2">
             <div className="border-b border-hairline p-6 md:border-b-0 md:border-r md:p-8">
               <h3 className="text-heading-lg font-semibold text-ink">One call before every action</h3>
-              <p className="mt-2 text-sm text-ink-mute">The agent sends what it wants to do. Aegis answers 200 allowed, 202 held, or 403 blocked.</p>
+              <p className="mt-2 text-sm text-ink-mute">The agent sends what it wants to do. AegisTrust answers 200 allowed, 202 held, or 403 blocked.</p>
               <Link href="/console" className="btn btn-primary btn-lg mt-6 w-full sm:w-auto">Create an owner key</Link>
             </div>
             <div className="p-6 md:p-8">

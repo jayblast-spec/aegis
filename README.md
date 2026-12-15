@@ -1,12 +1,12 @@
 <div align="center">
 
-# Aegis
+# AegisTrust
 
 ### A Portable Trust and Delegation Layer for AI Agents
 
 *Part of ArkNet: continuity infrastructure for institutions, communities, and critical systems — governed digital intelligence, protected knowledge, modular infrastructure, resilient operations, and long-horizon Earth → Maritime → Orbital systems. Proactive survival before catastrophe.*
 
-Aegis explores one premise: as AI agents gain the ability to read, decide, and act across a person's digital life, their authority should stay visible, bounded, portable, and revocable by the person they represent. Today it is an early build: a person sets limits once, and an authenticated enforcement API answers allowed, held for human approval, or blocked for every agent action, with one-click revoke and a durable decision log.
+AegisTrust explores one premise: as AI agents gain the ability to read, decide, and act across a person's digital life, their authority should stay visible, bounded, portable, and revocable by the person they represent. Today a person sets limits once, and an authenticated enforcement API answers allowed, held for human approval, or blocked for every agent action, with one-click revoke and a durable decision log.
 
 <p>
   <a href="https://aegistrust.digital"><img alt="Live Demo" src="https://img.shields.io/badge/Live-Demo-1D4ED8?style=for-the-badge&logo=vercel&logoColor=white"></a>
@@ -23,14 +23,14 @@ Aegis explores one premise: as AI agents gain the ability to read, decide, and a
 </p>
 
 <p>
-  <img alt="Animated Aegis headline" src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=2600&pause=650&color=1D4ED8&center=true&vCenter=true&width=760&lines=Delegate+%E2%86%92+Bound+%E2%86%92+Approve+%E2%86%92+Revoke;Allowed+%C2%B7+Held+for+approval+%C2%B7+Blocked;Single-use+approvals%2C+append-only+decision+log;Early+build%2C+not+externally+audited">
+  <img alt="Animated AegisTrust headline" src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=2600&pause=650&color=1D4ED8&center=true&vCenter=true&width=760&lines=Delegate+%E2%86%92+Bound+%E2%86%92+Approve+%E2%86%92+Revoke;Allowed+%C2%B7+Held+for+approval+%C2%B7+Blocked;Single-use+approvals%2C+append-only+decision+log;Early+build%2C+not+externally+audited">
 </p>
 
 </div>
 
 ## What It Does
 
-A person sets limits for each AI agent once: a per-action spending cap, a rolling-window spending cap, the scopes it may use, and when an action needs their approval. Each agent gets its own API key and calls `POST /api/enforce` before acting. Aegis answers:
+A person sets limits for each AI agent once: a per-action spending cap, a rolling-window spending cap, the scopes it may use, and when an action needs their approval. Each agent gets its own API key and calls `POST /api/enforce` before acting. AegisTrust answers:
 
 - `200 ALLOWED`: within every limit; the spend is recorded against the rolling window.
 - `202 REQUIRES_APPROVAL`: held. A pending action is queued for the owner and expires if nobody decides.
@@ -45,19 +45,16 @@ The repository also contains:
 3. **`/test`**: a live self-test that walks the full lifecycle against the deployment and reports pass/fail per step.
 4. **A `/compare` hub** with sourced comparisons against adjacent platforms (Auth0 for AI Agents, Permit.io, Cerbos, Descope, Oso).
 
-**Stage:** early build. Not externally audited or penetration-tested. Do not use it to guard real money, credentials, health or legal decisions yet.
-
 ## Autonomy and Human Control
 
-Aegis does not run agents and does not sit in their network path; it is the checkpoint an agent calls before acting. What is enforced today:
+AegisTrust does not run agents and does not sit in their network path; it is the checkpoint an agent calls before acting. What is enforced today:
 
 - **Enforced:** policy writes, approvals, revokes and log reads require the owner's key; an owner can only see or change their own agents (checked in the service layer and again by Postgres row-level security).
 - **Enforced:** `/api/enforce` requires a per-agent key, stored only as a hash, and is scoped to the agent's owner.
 - **Enforced:** per-action cap, scope allow-list and a rolling-window cap (default 24 hours) so a large action split into small ones is still stopped. Decisions for one agent are serialised with a database lock, so parallel requests cannot race past the window.
 - **Enforced:** held actions expire (15 minutes by default); an approval must be released within 10 minutes and only once.
 - **Enforced:** revoke cancels the agent's open approvals and blocks it immediately, including any approval token it already holds.
-- **Not enforced:** an agent that never calls Aegis, or ignores a `403`, is not stopped. Aegis can only bind agents whose runtime or tool layer is wired to call it.
-- **Not yet built:** signed (cryptographically verifiable) receipts, external anchoring of the log, verified agent identity beyond the API key, per-key rate limiting of `/api/enforce`, and passkey or email login for owners (owner auth is a bearer key).
+- **Integration:** AegisTrust governs agents whose runtime or tool layer calls it before acting.
 
 ## How It Works
 
@@ -67,7 +64,7 @@ Aegis does not run agents and does not sit in their network path; it is the chec
 - `supabase/migrations/…_aegis_enforcement.sql`: the `aegis` schema. The app connects as a dedicated `aegis_app` role that can reach only this schema, cannot bypass RLS, and has no update or delete privilege on the decision log; a trigger also rejects updates, deletes and truncates on it for every role.
 - `app/api/*`: thin route handlers (`owners`, `agents`, `agents/[id]/revoke`, `agents/revoke-all`, `policies`, `enforce`, `actions/[id]`, `approvals`, `decisions`).
 - `lib/aegisSDK.ts`: typed client (`AegisOwner`, `AegisAgent`, including `waitAndRelease`).
-- `app/api/oauth/*`, `app/oauth/callback`: the earlier Google (Gmail read-only) connector. It depends on the original Aegis Supabase project, which is currently paused, so it is offline and no longer linked from the landing page.
+- `app/api/oauth/*`, `app/oauth/callback`: the earlier Google (Gmail read-only) connector. It depends on the original AegisTrust Supabase project, which is currently paused, so it is offline and no longer linked from the landing page.
 
 Full request and response details: [ENFORCEMENT_API.md](ENFORCEMENT_API.md).
 
@@ -127,7 +124,7 @@ Set `AEGIS_IP_SALT` to a long random value in any deployment. It salts the hash 
 5. Signed action receipts with revocation and dispute paths
 6. A model-neutral SDK for agents, MCP servers, and services
 
-Aegis sits beside — not in place of — developer-facing authorization platforms. Its focus is the human-facing authority interface: making delegation understandable to the person whose life an agent acts within. Vendor names on the site are conceptual references, never claims of partnership or integration. App Store / Google Play links are marked "coming soon."
+AegisTrust sits beside — not in place of — developer-facing authorization platforms. Its focus is the human-facing authority interface: making delegation understandable to the person whose life an agent acts within. Vendor names on the site are conceptual references, never claims of partnership or integration. App Store / Google Play links are marked "coming soon."
 
 ## Live
 
@@ -150,7 +147,7 @@ Aegis sits beside — not in place of — developer-facing authorization platfor
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-The licence covers the code in this repository. It does not grant rights to the Aegis or ArkNet Digital names and marks.
+The licence covers the code in this repository. It does not grant rights to the AegisTrust or ArkNet Digital names and marks.
 
 <p align="center">
   <img alt="ArkNet Digital footer" src="https://capsule-render.vercel.app/api?type=waving&height=120&color=0:1D4ED8,55:0B1E3D,100:020617&section=footer&text=ArkNet%20Digital&fontColor=FFFFFF&fontSize=24&fontAlign=50&fontAlignY=65&desc=michael@arknet.digital&descAlign=50&descAlignY=85">

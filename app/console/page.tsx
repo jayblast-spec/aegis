@@ -100,7 +100,7 @@ export default function ConsolePage() {
 
   const createOwner = () =>
     run(async () => {
-      const { ownerKey: key } = await AegisOwner.create(label.trim() || 'Aegis owner')
+      const { ownerKey: key } = await AegisOwner.create(label.trim() || 'AegisTrust owner')
       storeKey(key)
       setRevealedOwnerKey(key)
       setOwnerKey(key)
@@ -155,7 +155,7 @@ export default function ConsolePage() {
             <section className="grid gap-6 md:grid-cols-2">
               <div className={`${panel} space-y-4`}>
                 <h2 className={sectionTitle}>Create an owner account</h2>
-                <p className="text-sm text-ink-mute">You get an owner key, shown once. Aegis stores only its SHA-256 hash, so it cannot be recovered. Keep it like a password.</p>
+                <p className="text-sm text-ink-mute">You get an owner key, shown once. AegisTrust stores only its SHA-256 hash, so it cannot be recovered. Keep it like a password.</p>
                 <div className="space-y-1.5">
                   <label className="block text-micro font-medium text-ink-2" htmlFor="owner-label">Label (optional)</label>
                   <input id="owner-label" value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Personal agents" className="field" />
@@ -296,7 +296,7 @@ export default function ConsolePage() {
           )}
 
           <p className="text-micro text-ink-mute">
-            New to Aegis? Try rules and approvals first in the <Link href="/sandbox" className="link">sandbox</Link>, no account needed.
+            New to AegisTrust? Try rules and approvals first in the <Link href="/sandbox" className="link">sandbox</Link>, no account needed.
           </p>
         </div>
       </div>

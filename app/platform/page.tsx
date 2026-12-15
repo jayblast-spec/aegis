@@ -5,8 +5,8 @@ import { PageShell, PageIntro, NextStep, Eyebrow } from '../components/PageShell
 import { PlainWords, Steps, Example, Faq } from '../components/Explain'
 
 export const metadata: Metadata = {
-  title: 'Platform — Four pillars of agent trust | Aegis',
-  description: 'How Aegis keeps AI agents inside your rules: what they may do, how far they may go, who must approve, and a kill switch. Explained in plain language.',
+  title: 'Platform — Four pillars of agent trust | AegisTrust',
+  description: 'How AegisTrust keeps AI agents inside your rules: what they may do, how far they may go, who must approve, and a kill switch. Explained in plain language.',
   alternates: { canonical: `${SITE_URL}/platform` },
 }
 
@@ -46,12 +46,12 @@ export default function PlatformPage() {
   return (
     <PageShell>
       <PageIntro eyebrow="Platform" title={<>Four pillars of <span className="accent">agent</span> trust.</>}>
-        <p>An AI agent is software that does things for you: sends messages, makes payments, switches equipment on. Aegis is the set of rules it has to check with first.</p>
+        <p>An AI agent is software that does things for you: sends messages, makes payments, switches equipment on. AegisTrust is the set of rules it has to check with first.</p>
       </PageIntro>
 
       <PlainWords>
         <p>Think of hiring a new assistant and giving them a company card. You would tell them what they can buy, set a spending limit, ask them to check with you before anything big, and keep the right to take the card back.</p>
-        <p className="text-ink-mute">Aegis does the same for AI agents. The difference: the rules are checked by a computer every single time, before the agent acts, and every answer is written down.</p>
+        <p className="text-ink-mute">AegisTrust does the same for AI agents. The difference: the rules are checked by a computer every single time, before the agent acts, and every answer is written down.</p>
       </PlainWords>
 
       <section className="border-b border-hairline">
@@ -88,8 +88,8 @@ export default function PlatformPage() {
         label="What happens, step by step"
         title="Every time an agent wants to act"
         steps={[
-          { title: 'The agent asks', body: 'Before doing anything, the agent sends Aegis a short note: what it wants to do and the details, like “start pump 3 in zone VING1”.' },
-          { title: 'Aegis checks your rules', body: 'Is this action allowed? Are the details inside the limits? Has it done this too often? Does it need a person to approve?' },
+          { title: 'The agent asks', body: 'Before doing anything, the agent sends AegisTrust a short note: what it wants to do and the details, like “start pump 3 in zone VING1”.' },
+          { title: 'AegisTrust checks your rules', body: 'Is this action allowed? Are the details inside the limits? Has it done this too often? Does it need a person to approve?' },
           { title: 'One of three answers', body: <><strong className="font-medium text-ink">Allowed</strong>: go ahead. <strong className="font-medium text-ink">Held</strong>: wait for approval. <strong className="font-medium text-ink">Blocked</strong>: not permitted, with the reason.</> },
           { title: 'Written down', body: 'The question and the answer are saved in the action ledger, so you can always see what happened and why.' },
         ]}
@@ -97,15 +97,15 @@ export default function PlatformPage() {
 
       <Example title="A flood team that never sleeps">
         <p>A city water team runs an AI agent that watches river levels overnight. It is allowed to start pumps, but only in two zones and never above 5,000 litres a minute, and a duty officer must approve each start.</p>
-        <p>At 3 a.m. the river rises. The agent asks to start pump 3. Aegis holds the request and the duty officer approves it from their phone. Ten minutes later something tricks the agent into asking for a pump in a zone it does not cover: Aegis blocks it, and the attempt is on the record.</p>
+        <p>At 3 a.m. the river rises. The agent asks to start pump 3. AegisTrust holds the request and the duty officer approves it from their phone. Ten minutes later something tricks the agent into asking for a pump in a zone it does not cover: AegisTrust blocks it, and the attempt is on the record.</p>
       </Example>
 
       <Faq
         items={[
-          { q: 'Do I need to be technical to use Aegis?', a: 'Not to set the rules or approve requests: that is done in the owner console. Connecting an agent needs one small change by whoever builds or runs it: the agent must ask Aegis before it acts.' },
-          { q: 'Is Aegis only about money?', a: 'No. Money is optional. Most rules are about actions: which ones, how often, how large, and who must approve. Spending limits are there when an agent handles money.' },
-          { q: 'Does Aegis see my data?', a: 'Aegis sees only what the agent sends about the action it wants to take: its name, type and details such as a zone or an amount. It does not read your email, files or conversations.' },
-          { q: 'How does the agent get connected?', a: 'Whoever builds or runs the agent adds one step at the point where it acts: ask Aegis first, then follow the answer. Place that step in front of every action you care about.' },
+          { q: 'Do I need to be technical to use AegisTrust?', a: 'Not to set the rules or approve requests: that is done in the owner console. Connecting an agent needs one small change by whoever builds or runs it: the agent must ask AegisTrust before it acts.' },
+          { q: 'Is AegisTrust only about money?', a: 'No. Money is optional. Most rules are about actions: which ones, how often, how large, and who must approve. Spending limits are there when an agent handles money.' },
+          { q: 'Does AegisTrust see my data?', a: 'AegisTrust sees only what the agent sends about the action it wants to take: its name, type and details such as a zone or an amount. It does not read your email, files or conversations.' },
+          { q: 'How does the agent get connected?', a: 'Whoever builds or runs the agent adds one step at the point where it acts: ask AegisTrust first, then follow the answer. Place that step in front of every action you care about.' },
         ]}
       />
 

@@ -12,7 +12,7 @@ export function AegisLogo({ compact = false }: { compact?: boolean }) {
       <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-brand text-ink" aria-hidden="true">
         <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={2.25} />
       </span>
-      <span className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Aegis</span>
+      <span className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Aegis<span className="text-brand-text">Trust</span></span>
       {!compact && <span className="sr-only">Independent trust and delegation</span>}
     </span>
   )
@@ -23,7 +23,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-hairline bg-canvas">
       <div className="mx-auto flex h-16 w-full max-w-container items-center justify-between gap-6 px-5 sm:px-6 lg:px-8">
-        <Link href="/" aria-label="Aegis home" className="rounded-sm">
+        <Link href="/" aria-label="AegisTrust home" className="rounded-sm">
           <AegisLogo />
         </Link>
         <div className="flex items-center gap-1">
@@ -94,10 +94,10 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-3 border-t border-hairline px-5 py-5 font-mono text-micro text-ink-mute sm:px-8 md:flex-row md:items-center md:justify-between">
           <span>Independent trust &amp; delegation.</span>
-          <span>© 2026 Aegis</span>
+          <span>© 2026 AegisTrust</span>
           <span>Rules first. Then action.</span>
         </div>
-        <p className="border-t border-hairline px-5 py-4 text-micro text-ink-mute sm:px-8">Aegis is independent. Product and company names on this site belong to their owners; no affiliation is implied.</p>
+        <p className="border-t border-hairline px-5 py-4 text-micro text-ink-mute sm:px-8">AegisTrust is independent. Product and company names on this site belong to their owners; no affiliation is implied.</p>
       </div>
     </footer>
   )

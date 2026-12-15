@@ -43,7 +43,7 @@ export default function OAuthCallbackPage() {
       const session = data.session
       if (!session) {
         setStatus('error')
-        setMessage('Your Aegis session expired during the redirect. Sign in again and retry.')
+        setMessage('Your AegisTrust session expired during the redirect. Sign in again and retry.')
         return
       }
 
@@ -61,7 +61,7 @@ export default function OAuthCallbackPage() {
       }
 
       setStatus('ok')
-      setMessage(`Your ${provider?.label ?? providerId} account is now really connected to Aegis.`)
+      setMessage(`Your ${provider?.label ?? providerId} account is now really connected to AegisTrust.`)
     })()
   }, [])
 
@@ -76,7 +76,7 @@ export default function OAuthCallbackPage() {
         </div>
         <h1 className="text-heading-lg text-ink">{status === 'ok' ? 'Connected' : status === 'error' ? 'Something went wrong' : 'Connecting…'}</h1>
         <p className="text-sm text-ink-mute">{message}</p>
-        <Link href="/ledger" className="btn btn-secondary mt-2">Back to Aegis</Link>
+        <Link href="/ledger" className="btn btn-secondary mt-2">Back to AegisTrust</Link>
       </div>
     </main>
   )

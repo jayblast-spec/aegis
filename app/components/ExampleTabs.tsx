@@ -85,11 +85,11 @@ export function ExampleTabs() {
           <div className="card p-5">
             <span className="font-mono text-micro uppercase tracking-[0.14em] text-ink-mute">Your rule</span>
             <code className="mt-3 block break-words rounded-sm bg-canvas-soft p-3 font-mono text-[13px] leading-relaxed text-ink">{ex.rule}</code>
-            <p className="mt-3 text-caption text-ink-mute">The agent asks <code className="text-ink-2">/api/enforce</code> before it acts. Aegis answers from your rule.</p>
+            <p className="mt-3 text-caption text-ink-mute">The agent asks <code className="text-ink-2">/api/enforce</code> before it acts. AegisTrust answers from your rule.</p>
           </div>
           <div className="code-block p-5">
             <div className="flex items-center justify-between border-b border-night-line pb-2 text-[11px] text-gray-400">
-              <span>AEGIS DECISIONS</span>
+              <span>AEGISTRUST DECISIONS</span>
               <span>POST /api/enforce</span>
             </div>
             <ul className="mt-3 space-y-3 text-[12.5px]">

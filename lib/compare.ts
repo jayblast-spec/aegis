@@ -29,7 +29,7 @@ export type Comparison = {
 }
 
 const PRICING_AEGIS = 'Free to try; the sandbox needs no signup.'
-const FREE_AEGIS = 'Yes. Aegis is free to try, and the sandbox runs without signup.'
+const FREE_AEGIS = 'Yes. AegisTrust is free to try, and the sandbox runs without signup.'
 
 export const comparisons: Comparison[] = [
   {
@@ -38,9 +38,9 @@ export const comparisons: Comparison[] = [
     officialUrl: 'https://auth0.com/ai',
     category: 'Enterprise agent identity & access infrastructure',
     oneLiner:
-      'Auth0 for AI Agents gives engineering teams identity, token and MCP-access infrastructure to ship AI agents into production. Aegis decides, on the server, whether each action an agent attempts is allowed, held for human approval, or blocked.',
+      'Auth0 for AI Agents gives engineering teams identity, token and MCP-access infrastructure to ship AI agents into production. AegisTrust decides, on the server, whether each action an agent attempts is allowed, held for human approval, or blocked.',
     useCaseAegis:
-      'An owner wants every action an agent takes checked before it happens. The agent calls POST /api/enforce; Aegis allows the action, holds it for approvers the owner chose, or blocks it, and records the decision in an append-only log.',
+      'An owner wants every action an agent takes checked before it happens. The agent calls POST /api/enforce; AegisTrust allows the action, holds it for approvers the owner chose, or blocks it, and records the decision in an append-only log.',
     useCaseOther:
       'A company shipping an AI agent or MCP server needs to give that agent a verifiable identity anchored to a user account, scope its tokens, and keep an audit trail as it calls APIs and moves data in production.',
     rows: [
@@ -68,7 +68,7 @@ export const comparisons: Comparison[] = [
     consAegis: [
       'Governs agents that call it; it is not an identity provider',
       'Issues API keys to agents, not identity tokens or user logins',
-      'Auth0 covers MCP-server access; Aegis works at the level of individual actions over HTTP',
+      'Auth0 covers MCP-server access; AegisTrust works at the level of individual actions over HTTP',
     ],
     prosOther: [
       'Production-grade identity and token infrastructure',
@@ -81,11 +81,11 @@ export const comparisons: Comparison[] = [
       'Overhead is hard to justify for a single personal agent or a small project',
     ],
     verdict:
-      'They work at different layers. Auth0 for AI Agents establishes who an agent is and which tokens it holds, and is built for companies shipping agents and MCP servers into production. Aegis decides whether a specific action goes ahead: the agent asks before acting, and Aegis allows it, holds it for named approvers, or blocks it, logging every decision in an append-only record. Choose Auth0 for agent identity and tokens; choose Aegis for action-level rules, human approval and a kill switch.',
+      'They work at different layers. Auth0 for AI Agents establishes who an agent is and which tokens it holds, and is built for companies shipping agents and MCP servers into production. AegisTrust decides whether a specific action goes ahead: the agent asks before acting, and AegisTrust allows it, holds it for named approvers, or blocks it, logging every decision in an append-only record. Choose Auth0 for agent identity and tokens; choose AegisTrust for action-level rules, human approval and a kill switch.',
     faqs: [
-      { q: 'Is Aegis a replacement for Auth0 for AI Agents?', a: 'No. They solve different problems. Auth0 for AI Agents is identity and token infrastructure for companies building agents and MCP servers. Aegis is an enforcement API: it checks each action an agent attempts against the owner’s rules and returns allowed, held for approval, or blocked.' },
-      { q: 'Does Aegis issue identities and tokens like Auth0?', a: 'No. Aegis authenticates agents to its own API with per-agent API keys and stores only SHA-256 hashes of them. Identity and token issuance are Auth0’s focus; Aegis governs what an authenticated agent may do.' },
-      { q: 'Could a product use both?', a: 'Yes. Auth0 for AI Agents can handle the agent’s identity and scoped tokens, while Aegis decides, action by action, whether that agent may proceed, needs approval, or is blocked.' },
+      { q: 'Is AegisTrust a replacement for Auth0 for AI Agents?', a: 'No. They solve different problems. Auth0 for AI Agents is identity and token infrastructure for companies building agents and MCP servers. AegisTrust is an enforcement API: it checks each action an agent attempts against the owner’s rules and returns allowed, held for approval, or blocked.' },
+      { q: 'Does AegisTrust issue identities and tokens like Auth0?', a: 'No. AegisTrust authenticates agents to its own API with per-agent API keys and stores only SHA-256 hashes of them. Identity and token issuance are Auth0’s focus; AegisTrust governs what an authenticated agent may do.' },
+      { q: 'Could a product use both?', a: 'Yes. Auth0 for AI Agents can handle the agent’s identity and scoped tokens, while AegisTrust decides, action by action, whether that agent may proceed, needs approval, or is blocked.' },
     ],
   },
   {
@@ -94,7 +94,7 @@ export const comparisons: Comparison[] = [
     officialUrl: 'https://www.permit.io',
     category: 'Runtime authorization platform for apps, APIs, and agents',
     oneLiner:
-      'Permit.io is a policy-as-code authorization engine that governs humans, services, and AI agents through a Policy Decision Point and MCP Gateway. Aegis is an enforcement API for agent actions: each one is allowed, held for approval, or blocked on the server.',
+      'Permit.io is a policy-as-code authorization engine that governs humans, services, and AI agents through a Policy Decision Point and MCP Gateway. AegisTrust is an enforcement API for agent actions: each one is allowed, held for approval, or blocked on the server.',
     useCaseAegis:
       'An owner wants to set rules per action type (allowed values, measured limits, rate limits, approval thresholds) in a console rather than a policy language, and have every agent action checked against them on the server before it runs.',
     useCaseOther:
@@ -124,7 +124,7 @@ export const comparisons: Comparison[] = [
     consAegis: [
       'Governs the agents connected to it, not human users or internal services',
       'Rules are set per action type; it does not model RBAC, ABAC or ReBAC relationships',
-      'Permit.io offers an MCP Gateway; Aegis is called over plain HTTP',
+      'Permit.io offers an MCP Gateway; AegisTrust is called over plain HTTP',
     ],
     prosOther: [
       'Unified authorization model across humans, services, and agents',
@@ -137,11 +137,11 @@ export const comparisons: Comparison[] = [
       'Public pricing detail is limited on the marketing site',
     ],
     verdict:
-      'Permit.io is a unified authorization platform for teams that want one policy model across humans, services, and agents, including live MCP tool-call governance through its gateway. Aegis focuses on one job: governing what connected agents do, action by action, with human approval and a kill switch built in. Teams that need organization-wide RBAC/ABAC/ReBAC policy fit Permit.io; owners who need agent actions allowed, held, or blocked on the server with an append-only record fit Aegis.',
+      'Permit.io is a unified authorization platform for teams that want one policy model across humans, services, and agents, including live MCP tool-call governance through its gateway. AegisTrust focuses on one job: governing what connected agents do, action by action, with human approval and a kill switch built in. Teams that need organization-wide RBAC/ABAC/ReBAC policy fit Permit.io; owners who need agent actions allowed, held, or blocked on the server with an append-only record fit AegisTrust.',
     faqs: [
-      { q: 'Does Aegis use a policy engine like Permit.io’s PDP?', a: 'Aegis makes its decisions on its own server. An agent calls POST /api/enforce, Aegis evaluates the request against the owner’s rules for that action type, and returns 200 allowed, 202 held for approval, or 403 blocked. Rules are structured fields rather than a formal policy language.' },
+      { q: 'Does AegisTrust use a policy engine like Permit.io’s PDP?', a: 'AegisTrust makes its decisions on its own server. An agent calls POST /api/enforce, AegisTrust evaluates the request against the owner’s rules for that action type, and returns 200 allowed, 202 held for approval, or 403 blocked. Rules are structured fields rather than a formal policy language.' },
       { q: 'Is Permit.io meant for individual consumers?', a: 'No — it’s built for engineering and platform teams securing applications, APIs, and agents at the infrastructure level, not for an individual configuring their own personal agent.' },
-      { q: 'Which one enforces MCP tool-call restrictions today?', a: 'Permit.io, via its MCP Gateway. Aegis governs actions over HTTP: the agent calls POST /api/enforce before acting, and Aegis allows, holds, or blocks that specific action.' },
+      { q: 'Which one enforces MCP tool-call restrictions today?', a: 'Permit.io, via its MCP Gateway. AegisTrust governs actions over HTTP: the agent calls POST /api/enforce before acting, and AegisTrust allows, holds, or blocks that specific action.' },
     ],
   },
   {
@@ -150,7 +150,7 @@ export const comparisons: Comparison[] = [
     officialUrl: 'https://www.cerbos.dev',
     category: 'Centralized authorization / policy decision engine',
     oneLiner:
-      'Cerbos externalizes authorization logic into a fast, auditable decision service for apps, workloads, and agents. Aegis is an enforcement API built specifically for agent actions, with human approval and a kill switch built in.',
+      'Cerbos externalizes authorization logic into a fast, auditable decision service for apps, workloads, and agents. AegisTrust is an enforcement API built specifically for agent actions, with human approval and a kill switch built in.',
     useCaseAegis:
       'An owner wants agent actions checked against concrete rules (allowed values, measured limits, rate limits), risky actions held for approvers they choose, and every decision written to an append-only log.',
     useCaseOther:
@@ -180,7 +180,7 @@ export const comparisons: Comparison[] = [
     consAegis: [
       'Purpose-built for agent actions, not general application authorization',
       'Does not express relationship-based (ReBAC) rules',
-      'Cerbos runs self-hosted or air-gapped; Aegis is a hosted service',
+      'Cerbos runs self-hosted or air-gapped; AegisTrust is a hosted service',
     ],
     prosOther: [
       'Open-source core with a free management tier',
@@ -193,11 +193,11 @@ export const comparisons: Comparison[] = [
       'Value shows up at the system level, not for a single personal agent',
     ],
     verdict:
-      'Cerbos is an open-source-backed authorization engine for teams that want fast, testable, centralized decisions across applications and AI workloads, deployed wherever they run. Aegis is narrower and more opinionated: it governs agent actions specifically, holds risky ones for human approval, lets an owner revoke agents instantly, and keeps an append-only decision log. Pick Cerbos for general-purpose authorization inside your architecture; pick Aegis for hosted, action-level control over the agents you run.',
+      'Cerbos is an open-source-backed authorization engine for teams that want fast, testable, centralized decisions across applications and AI workloads, deployed wherever they run. AegisTrust is narrower and more opinionated: it governs agent actions specifically, holds risky ones for human approval, lets an owner revoke agents instantly, and keeps an append-only decision log. Pick Cerbos for general-purpose authorization inside your architecture; pick AegisTrust for hosted, action-level control over the agents you run.',
     faqs: [
-      { q: 'Can Aegis replace a Cerbos PDP?', a: 'Not for general application authorization. Cerbos evaluates RBAC, ABAC, ReBAC and PBAC policies for any system that calls it. Aegis makes server-side decisions specifically for agent actions (allowed, held for approval, or blocked) and adds approvers and a kill switch on top.' },
+      { q: 'Can AegisTrust replace a Cerbos PDP?', a: 'Not for general application authorization. Cerbos evaluates RBAC, ABAC, ReBAC and PBAC policies for any system that calls it. AegisTrust makes server-side decisions specifically for agent actions (allowed, held for approval, or blocked) and adds approvers and a kill switch on top.' },
       { q: 'Is Cerbos free to use?', a: 'The Cerbos Policy Decision Point is open-source, and Cerbos Hub offers a free tier for policy management, per Cerbos’s own site.' },
-      { q: 'Who is Aegis actually for, then?', a: 'Owners of AI agents who want each action checked before it runs, risky actions approved by people they choose, a switch to revoke agents instantly, and a decision log that cannot be edited.' },
+      { q: 'Who is AegisTrust actually for, then?', a: 'Owners of AI agents who want each action checked before it runs, risky actions approved by people they choose, a switch to revoke agents instantly, and a decision log that cannot be edited.' },
     ],
   },
   {
@@ -206,7 +206,7 @@ export const comparisons: Comparison[] = [
     officialUrl: 'https://www.descope.com',
     category: 'Customer and agentic identity (CIAM) platform',
     oneLiner:
-      'Descope is a no-code identity platform covering B2C, B2B, and AI-agent/MCP authentication and authorization. Aegis governs what an agent may do when it acts: every action is allowed, held for approval, or blocked on the server.',
+      'Descope is a no-code identity platform covering B2C, B2B, and AI-agent/MCP authentication and authorization. AegisTrust governs what an agent may do when it acts: every action is allowed, held for approval, or blocked on the server.',
     useCaseAegis:
       'An owner wants to control what agents actually do (which actions, which values, how often) and have people they choose approve the risky ones, without building identity infrastructure.',
     useCaseOther:
@@ -236,7 +236,7 @@ export const comparisons: Comparison[] = [
     consAegis: [
       'Not an identity provider: no end-user login, SSO or MFA',
       'Does not federate identity across apps or tenants',
-      'Descope provides MCP-server identity; Aegis governs actions over HTTP',
+      'Descope provides MCP-server identity; AegisTrust governs actions over HTTP',
     ],
     prosOther: [
       'Covers the full identity lifecycle, including AI agents and MCP servers',
@@ -249,10 +249,10 @@ export const comparisons: Comparison[] = [
       'Still requires integration work for agent/MCP-specific identity',
     ],
     verdict:
-      'Descope is identity infrastructure for companies — it authenticates users, agents, and MCP servers at scale. Aegis works at the next layer: when an agent acts, Aegis decides on the server whether that action is allowed, needs approval, or is blocked, and records the decision in an append-only log. Identity (who is this agent, proven how) is Descope’s strength; authority over each action (what may this agent do right now) is Aegis’s.',
+      'Descope is identity infrastructure for companies — it authenticates users, agents, and MCP servers at scale. AegisTrust works at the next layer: when an agent acts, AegisTrust decides on the server whether that action is allowed, needs approval, or is blocked, and records the decision in an append-only log. Identity (who is this agent, proven how) is Descope’s strength; authority over each action (what may this agent do right now) is AegisTrust’s.',
     faqs: [
-      { q: 'Does Aegis authenticate agents like Descope does?', a: 'Aegis authenticates agents only to its own API, with per-agent keys stored as SHA-256 hashes. It is not an identity platform and offers no login flows, SSO or MFA. Its job is deciding whether each action goes ahead.' },
-      { q: 'Can Descope and Aegis be used together?', a: 'Yes. Descope can prove which agent or user is acting; Aegis then decides, per action, whether that agent may proceed, needs approval, or is blocked.' },
+      { q: 'Does AegisTrust authenticate agents like Descope does?', a: 'AegisTrust authenticates agents only to its own API, with per-agent keys stored as SHA-256 hashes. It is not an identity platform and offers no login flows, SSO or MFA. Its job is deciding whether each action goes ahead.' },
+      { q: 'Can Descope and AegisTrust be used together?', a: 'Yes. Descope can prove which agent or user is acting; AegisTrust then decides, per action, whether that agent may proceed, needs approval, or is blocked.' },
       { q: 'Is Descope free?', a: 'Descope’s public site does not clearly state free-tier pricing; check their current pricing page directly before relying on this.' },
     ],
   },
@@ -262,7 +262,7 @@ export const comparisons: Comparison[] = [
     officialUrl: 'https://www.osohq.com',
     category: 'Enterprise AI agent monitoring and governance',
     oneLiner:
-      'Oso discovers, monitors, and governs AI agents already running across an organization’s laptops, browsers, and terminals. Aegis governs the agents you connect: each action is checked on the server before it runs.',
+      'Oso discovers, monitors, and governs AI agents already running across an organization’s laptops, browsers, and terminals. AegisTrust governs the agents you connect: each action is checked on the server before it runs.',
     useCaseAegis:
       'An owner wants to set rules for the agents they connect, stop out-of-policy actions before they happen, route risky ones to approvers, and revoke any agent instantly.',
     useCaseOther:
@@ -292,7 +292,7 @@ export const comparisons: Comparison[] = [
     consAegis: [
       'Governs the agents you connect; it does not discover others',
       'Decides on the requests it receives; it does not watch prompts or behavior',
-      'Oso is built for organization-wide agent sprawl; Aegis is built for the agents an owner runs',
+      'Oso is built for organization-wide agent sprawl; AegisTrust is built for the agents an owner runs',
     ],
     prosOther: [
       'Finds unauthorized or shadow agents already running',
@@ -305,11 +305,11 @@ export const comparisons: Comparison[] = [
       'Public pricing is not itemized',
     ],
     verdict:
-      'Oso finds and watches agents across an organization, including ones IT never approved, and flags or blocks risky behavior. Aegis governs the agents you connect: each action is checked on the server before it runs, risky ones wait for named approvers, and every decision lands in an append-only log. Discovery and monitoring are Oso’s strength; preventive, per-action enforcement is Aegis’s. A security stack can run both.',
+      'Oso finds and watches agents across an organization, including ones IT never approved, and flags or blocks risky behavior. AegisTrust governs the agents you connect: each action is checked on the server before it runs, risky ones wait for named approvers, and every decision lands in an append-only log. Discovery and monitoring are Oso’s strength; preventive, per-action enforcement is AegisTrust’s. A security stack can run both.',
     faqs: [
-      { q: 'Does Aegis detect agents I didn’t know were running, like Oso does?', a: 'No. Oso finds agents across an organization; Aegis governs the agents you connect, each with its own API key.' },
+      { q: 'Does AegisTrust detect agents I didn’t know were running, like Oso does?', a: 'No. Oso finds agents across an organization; AegisTrust governs the agents you connect, each with its own API key.' },
       { q: 'Is Oso meant for individual consumers?', a: 'No — Oso is built for enterprise security and platform teams governing agent use across an organization, not for a single person’s personal agent.' },
-      { q: 'Which one would catch a misbehaving agent already in production?', a: 'Oso watches agent behavior across an organization and flags risk. Aegis stops a connected agent at the moment it asks to act: an out-of-policy request gets a 403, and the owner can revoke one or all agents server-side, cancelling their waiting requests.' },
+      { q: 'Which one would catch a misbehaving agent already in production?', a: 'Oso watches agent behavior across an organization and flags risk. AegisTrust stops a connected agent at the moment it asks to act: an out-of-policy request gets a 403, and the owner can revoke one or all agents server-side, cancelling their waiting requests.' },
     ],
   },
 ]

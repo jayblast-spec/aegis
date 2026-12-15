@@ -7,7 +7,7 @@ import { LedgerLog } from './LedgerLog'
 import { PlainWords, Faq } from '../components/Explain'
 
 export const metadata: Metadata = {
-  title: 'Action Ledger — Every decision, on the record | Aegis',
+  title: 'Action Ledger — Every decision, on the record | AegisTrust',
   description: 'Each enforcement decision, approval, denial and revoke is written to an append-only table with the actor and a server timestamp.',
   alternates: { canonical: `${SITE_URL}/ledger` },
 }
@@ -21,7 +21,7 @@ export default function LedgerPage() {
             <Eyebrow>Action Ledger</Eyebrow>
             <h1 className="text-display-lg text-ink">Every decision, <span className="accent">on</span> the record.</h1>
             <p className="text-base leading-relaxed text-ink-mute">
-              Every question an agent asks and every answer Aegis gives is written down with who did it and when. Entries can be added but never changed or deleted, not even by Aegis itself. The rows shown here are from your own sandbox session, read back from the server.
+              Every question an agent asks and every answer AegisTrust gives is written down with who did it and when. Entries can be added but never changed or deleted, not even by AegisTrust itself. The rows shown here are from your own sandbox session, read back from the server.
             </p>
             <div className="space-y-3 pt-2">
               <div className="card flex items-start gap-3 p-4">
@@ -44,7 +44,7 @@ export default function LedgerPage() {
       </section>
 
       <PlainWords>
-        <p>Think of a receipt book with numbered pages that can only be written in, never torn out. Each time an agent asks to do something, Aegis writes the request and its answer on the next line.</p>
+        <p>Think of a receipt book with numbered pages that can only be written in, never torn out. Each time an agent asks to do something, AegisTrust writes the request and its answer on the next line.</p>
         <p className="text-ink-mute">If something goes wrong, or someone asks &ldquo;why did the agent do that?&rdquo;, the answer is already written down: what was asked, what the rules said, and who approved it.</p>
       </PlainWords>
 
@@ -71,9 +71,9 @@ export default function LedgerPage() {
 
       <Faq
         items={[
-          { q: 'Can anyone edit or delete an entry?', a: 'No. The database itself refuses edits and deletes to the ledger, including from the Aegis app. New entries can only be added.' },
+          { q: 'Can anyone edit or delete an entry?', a: 'No. The database itself refuses edits and deletes to the ledger, including from the AegisTrust app. New entries can only be added.' },
           { q: 'Who can see my ledger?', a: 'Only you, with your owner key, in the owner console. Each owner sees only their own agents and decisions.' },
-          { q: 'Can the history be rewritten?', a: 'No. The database refuses edits and deletes to the ledger, including from the Aegis app itself. History can only grow, so what happened stays on the record.' },
+          { q: 'Can the history be rewritten?', a: 'No. The database refuses edits and deletes to the ledger, including from the AegisTrust app itself. History can only grow, so what happened stays on the record.' },
         ]}
       />
 

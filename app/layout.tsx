@@ -10,7 +10,7 @@ const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'ital
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'Aegis — Your digital embassy',
+  title: 'AegisTrust — Independent trust and delegation for AI agents',
   description: 'Independent trust and delegation for AI agents: every action is allowed, held for approval, or blocked by your rules.',
 }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' }
