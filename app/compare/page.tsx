@@ -25,11 +25,11 @@ export default function ComparePage() {
     <PageShell>
       <PageIntro
         eyebrow="Compare"
-        title={<>How AegisTrust <span className="accent">relates</span> to what already exists.</>}
+        title={<>AegisTrust, <span className="accent">side</span> by side.</>}
         crumb={<><Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden="true">/</span> <span aria-current="page">Compare</span></>}
       >
         <p>
-          Good tools already exist for parts of this problem. Each comparison below says plainly where they are stronger, where AegisTrust is different, and where they are <strong className="font-medium text-ink">adjacent alternatives rather than direct substitutes</strong>.
+          AegisTrust decides, action by action, what an AI agent may do and who must approve it. Identity and permission tools answer a different question: who someone is and what they may access. Each comparison shows the difference plainly, and where the two work together.
         </p>
       </PageIntro>
 
@@ -43,7 +43,7 @@ export default function ComparePage() {
           <Eyebrow>Which is right for you?</Eyebrow>
           <div className="mt-8 grid border-l border-t border-hairline md:grid-cols-2">
             <div className="border-b border-r border-hairline p-6 sm:p-8">
-              <h2 className="text-heading-lg font-semibold text-ink">A platform below may suit you better if…</h2>
+              <h2 className="text-heading-lg font-semibold text-ink">Choose an identity or permission tool when…</h2>
               <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
                 <li>you have developers building login and permissions into your own product</li>
                 <li>you need formal compliance certifications for a regulated product</li>
@@ -51,7 +51,7 @@ export default function ComparePage() {
               </ul>
             </div>
             <div className="border-b border-r border-hairline p-6 sm:p-8">
-              <h2 className="text-heading-lg font-semibold text-ink">AegisTrust may suit you if…</h2>
+              <h2 className="text-heading-lg font-semibold text-ink">Choose AegisTrust when…</h2>
               <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
                 <li>you run AI agents and want one place to set what they may do</li>
                 <li>you want people to approve important actions, alone or two at a time</li>

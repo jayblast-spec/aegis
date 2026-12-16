@@ -77,11 +77,11 @@ export default function NeutralityPage() {
 
       <section className="border-t border-hairline bg-canvas-soft">
         <div className="container-page py-16 text-center md:py-24">
-          <h2 className="mx-auto max-w-3xl text-display-md text-ink md:text-display-lg">See how AegisTrust compares to what exists today</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-base text-ink-mute">Real platforms already solve pieces of this problem for engineering teams. Read honest, researched comparisons before assuming this replaces them.</p>
+          <h2 className="mx-auto max-w-3xl text-display-md text-ink md:text-display-lg">AegisTrust, side by side</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-base text-ink-mute">How AegisTrust differs from identity and permission tools, and where each one fits.</p>
           <Link href="/compare" className="btn btn-primary btn-lg mt-8">
             <GitCompare className="h-5 w-5" aria-hidden="true" />
-            Compare AegisTrust to real platforms
+            Compare side by side
           </Link>
         </div>
       </section>

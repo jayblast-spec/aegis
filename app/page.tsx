@@ -10,7 +10,7 @@ const explore = [
   { href: '/ledger', icon: FileCheck2, kind: 'Record', title: 'Every decision, on the record', body: 'Each decision, approval, denial and revoke goes to an append-only log.', tags: ['append-only', 'audit'] },
   { href: '/thesis', icon: Sparkles, kind: 'Thesis', title: 'The trust layer every agent will need', body: 'As agents act for people, someone has to hold the boundary.', tags: ['why now'] },
   { href: '/neutrality', icon: Scale, kind: 'Vision', title: 'Neutral by design', body: 'Platforms build the intelligence; people keep the authority.', tags: ['portable', 'independent'] },
-  { href: '/compare', icon: GitCompare, kind: 'Compare', title: 'How AegisTrust compares', body: 'Researched comparisons with the platforms that already solve parts of this.', tags: ['Auth0', 'Permit.io', 'Cerbos'] },
+  { href: '/compare', icon: GitCompare, kind: 'Compare', title: 'AegisTrust, side by side', body: 'How AegisTrust differs from identity and permission tools, and where each one fits.', tags: ['Auth0', 'Permit.io', 'Cerbos'] },
 ]
 
 const agentKinds = [
