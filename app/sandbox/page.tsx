@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { SITE_URL } from '@/lib/site'
 import { PageShell, NextStep } from '../components/PageShell'
@@ -5,15 +6,27 @@ import { SandboxClient } from './SandboxClient'
 import { MotionProvider } from '../components/MotionProvider'
 
 export const metadata: Metadata = {
-  title: 'Sandbox — Interactive Agent Governance Sandbox | AegisTrust',
-  description: 'Set boundaries, then fire sample agent actions. Each one is a real request to the live /api/enforce endpoint, decided server-side and written to a durable decision log.',
+  title: 'Try it: practice rules for a sample assistant | AegisTrust',
+  description: 'Set simple rules and press a practice story. AegisTrust allows it, waits for your OK, or stops it. No sign-up. Sample assistants only. AegisTrust does not control ChatGPT or Gemini on its own.',
   alternates: { canonical: `${SITE_URL}/sandbox` },
 }
 
 export default function SandboxPage() {
   return (
     <PageShell>
-      {/* Static intro and guide are server-rendered; only the interactive tool hydrates. */}
+      <section className="for-everyone border-b border-hairline">
+        <div className="container-page py-12 md:py-16">
+          <span className="eyebrow">Try it</span>
+          <h1 className="mt-5 max-w-4xl text-display-lg text-ink md:text-display-xl">Practice the rules. <span className="accent">No</span> sign-up.</h1>
+          <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
+            Choose what a sample assistant may do, then press a story. You will see Allowed, Needs your OK, or Stopped. Nothing is sent and no money moves.
+          </p>
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-ink-mute">
+            These are practice assistants. AegisTrust does not control ChatGPT, Gemini, or other assistants on its own. It answers apps and assistants that connect to it, such as FloodOS.
+          </p>
+        </div>
+      </section>
+      <div className="for-developers">
       <section className="border-b border-hairline">
         <div className="container-page py-14 md:py-20">
           <span className="eyebrow">Sandbox</span>
@@ -50,10 +63,18 @@ export default function SandboxPage() {
           </dl>
         </div>
       </section>
-      <MotionProvider>
-        <SandboxClient />
-      </MotionProvider>
-      <NextStep href="/ledger" label="Next" title="Every decision, on the record" />
+      </div>
+      <Suspense fallback={<p className="container-page py-10 text-sm text-ink-mute">Loading the practice room.</p>}>
+        <MotionProvider>
+          <SandboxClient />
+        </MotionProvider>
+      </Suspense>
+      <div className="for-everyone">
+        <NextStep href="/guides" label="Next" title="Read a short guide, then try the story." />
+      </div>
+      <div className="for-developers">
+        <NextStep href="/ledger" label="Next" title="Every decision, on the record" />
+      </div>
     </PageShell>
   )
 }

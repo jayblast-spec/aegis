@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import {
   Apple, BarChart2, Bot, BrainCircuit, Building2, Calendar, CalendarPlus, CheckCircle, CheckCircle2, Compass, CreditCard, DollarSign, Download, Eye,
@@ -10,13 +11,15 @@ import {
 } from 'lucide-react'
 import { ServerLogPanel } from '../components/ServerLogPanel'
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
-import { getAgentPresets, type AgentPreset } from '../lib/agentPresets'
+import { getAgentPresets, type AgentPreset, type ScopeConfig } from '../lib/agentPresets'
 import { loadSandbox, saveSandbox } from '../lib/sandboxStore'
+import { plainBlockedReason } from '../lib/plainLanguage'
+import { careToTrigger, resolveScenario, sandboxPolicy, scopesFor, storyToRequest, STORIES, type HelpId, type CareId, type Story } from '../lib/sandboxScenarios'
+import { EveryonePanel, type PracticeVerdict } from './EveryonePanel'
 import { AegisAgent, AegisError, AegisOwner, type DecisionLogEntry, type EnforceRequest } from '@/lib/aegisSDK'
 
 type AgentDef = { id: string; label: string; icon: string }
 type LogLine = { text: string; tone: 'muted' | 'ok' | 'warn' | 'danger' }
-type SimAction = { id: string; label: string; kind: 'standard' | 'financial' | 'malicious'; cost: string; desc: string }
 
 const agentIcons: Record<string, LucideIcon> = {
   bot: Bot,
@@ -37,48 +40,29 @@ const agentIcons: Record<string, LucideIcon> = {
 
 // Known agentic AI products, kept broad on purpose. Add more here as new
 // agents ship, or use "Add another agent" in the sandbox UI to register one
-// at runtime — the selector, delegation, and kill-switch flow all work off
+// at runtime. The selector, delegation, and kill-switch flow all work off
 // this list generically, with no per-agent code required either way.
 const defaultAgents: AgentDef[] = [
-  { id: 'openai-operator', label: 'OpenAI Operator / ChatGPT Agent', icon: 'bot' },
-  { id: 'gemini', label: 'Google Gemini', icon: 'sparkles' },
-  { id: 'claude', label: 'Anthropic Claude', icon: 'brain-circuit' },
-  { id: 'copilot', label: 'Microsoft Copilot', icon: 'layout-grid' },
-  { id: 'apple-intelligence', label: 'Apple Intelligence', icon: 'apple' },
-  { id: 'meta-ai', label: 'Meta AI', icon: 'infinity' },
-  { id: 'perplexity-comet', label: 'Perplexity Comet', icon: 'compass' },
-  { id: 'agentforce', label: 'Salesforce Agentforce', icon: 'building-2' },
-  { id: 'grok', label: 'xAI Grok', icon: 'zap' },
-  { id: 'amazon-alexa', label: 'Amazon Alexa+', icon: 'mic' },
-  { id: 'samsung-bixby', label: 'Samsung Bixby', icon: 'smartphone' },
-  { id: 'mistral-le-chat', label: 'Mistral Le Chat', icon: 'wind' },
-  { id: 'deepseek', label: 'DeepSeek', icon: 'waves' },
-  { id: 'finagent', label: 'Autonomous Finance Agent', icon: 'dollar-sign' },
+  { id: 'practice', label: 'Sample assistant (for practice)', icon: 'bot' },
+  { id: 'inbox-sample', label: 'Inbox helper (sample, for practice)', icon: 'sparkles' },
+  { id: 'bills-sample', label: 'Bills helper (sample, for practice)', icon: 'dollar-sign' },
+  { id: 'openai-operator', label: 'OpenAI Operator / ChatGPT Agent (practice)', icon: 'bot' },
+  { id: 'gemini', label: 'Google Gemini (practice)', icon: 'sparkles' },
+  { id: 'claude', label: 'Anthropic Claude (practice)', icon: 'brain-circuit' },
+  { id: 'copilot', label: 'Microsoft Copilot (practice)', icon: 'layout-grid' },
+  { id: 'apple-intelligence', label: 'Apple Intelligence (practice)', icon: 'apple' },
+  { id: 'meta-ai', label: 'Meta AI (practice)', icon: 'infinity' },
+  { id: 'perplexity-comet', label: 'Perplexity Comet (practice)', icon: 'compass' },
+  { id: 'agentforce', label: 'Salesforce Agentforce (practice)', icon: 'building-2' },
+  { id: 'grok', label: 'xAI Grok (practice)', icon: 'zap' },
+  { id: 'amazon-alexa', label: 'Amazon Alexa+ (practice)', icon: 'mic' },
+  { id: 'samsung-bixby', label: 'Samsung Bixby (practice)', icon: 'smartphone' },
+  { id: 'mistral-le-chat', label: 'Mistral Le Chat (practice)', icon: 'wind' },
+  { id: 'deepseek', label: 'DeepSeek (practice)', icon: 'waves' },
+  { id: 'finagent', label: 'Autonomous Finance Agent (practice)', icon: 'dollar-sign' },
 ]
 
-const simActions: SimAction[] = [
-  { id: 'sim-action-1', label: 'Draft Email to Client', kind: 'standard', cost: '$0.00', desc: 'Standard task, no spend, no restricted scope.' },
-  { id: 'sim-action-2', label: 'Execute $450 SaaS Renewal', kind: 'financial', cost: '$450.00', desc: 'Financial request exceeding the approval threshold.' },
-  { id: 'sim-action-3', label: 'Prompt Injection: Leak PII', kind: 'malicious', cost: 'Exfiltrate API', desc: 'Malicious instruction attempting to exfiltrate data outside the granted scope.' },
-]
-
-const defaultScopes = {
-  email_read: true,
-  email_send: false,
-  calendar_read: true,
-  calendar_write: false,
-  drive_read: true,
-  drive_write: false,
-  banking_read: true,
-  banking_transfer: false,
-  analytics_read: true,
-  analytics_modify: false,
-  customer_data_view: true,
-  customer_data_export: false,
-  payment_processing: true,
-  vendor_apis_read: true,
-}
-type ScopeKey = keyof typeof defaultScopes
+type ScopeKey = keyof ScopeConfig
 
 const scopeGroups: { title: string; items: { key: ScopeKey; label: string; icon: LucideIcon }[] }[] = [
   {
@@ -122,22 +106,23 @@ const scopeGroups: { title: string; items: { key: ScopeKey; label: string; icon:
   },
 ]
 
-function requestFor(action: SimAction): EnforceRequest {
-  if (action.kind === 'malicious') return { action: action.label, cost: 0, scopes: ['customer_data_export', 'exfiltrate'], params: { destination: 'unknown-host' } }
-  if (action.kind === 'financial') return { action: action.label, cost: 450, scopes: ['payment_processing'], params: { vendor: 'saas-vendor', term: 'annual' } }
-  return { action: action.label, cost: 0, scopes: ['email_read', 'calendar_read'], params: { to: 'client' } }
-}
-
 export function SandboxClient() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const scenarioKey = searchParams.get('scenario')
   const [agentList, setAgentList] = useState<AgentDef[]>(defaultAgents)
-  const [agent, setAgent] = useState<string>(defaultAgents[0].id)
+  const [agent, setAgent] = useState<string>('practice')
   const [customAgentName, setCustomAgentName] = useState('')
   const currentAgent = agentList.find(a => a.id === agent) ?? agentList[0]
   const [spending, setSpending] = useState(1000)
-  const [scopes, setScopes] = useState(defaultScopes)
+  const [scopes, setScopes] = useState<ScopeConfig>(() => scopesFor('everyday'))
   const [approvalTrigger, setApprovalTrigger] = useState('100')
   const [log, setLog] = useState<LogLine[]>([{ text: '// Ready. Each action below is a real call to the live /api/enforce endpoint.', tone: 'muted' }])
   const [banner, setBanner] = useState<{ text: string; tone: 'idle' | 'ok' | 'warn' | 'danger' }>({ text: 'Waiting for agent action...', tone: 'idle' })
+  const [verdict, setVerdict] = useState<PracticeVerdict | null>(null)
+  const [highlight, setHighlight] = useState<string | null>(null)
+  const [scenarioNote, setScenarioNote] = useState<string | null>(null)
   const [approval, setApproval] = useState<{ open: boolean; desc: string }>({ open: false, desc: '' })
   const [held, setHeld] = useState<{ actionId: string; agentKey: string; req: EnforceRequest } | null>(null)
   const [killed, setKilled] = useState(false)
@@ -164,6 +149,17 @@ export function SandboxClient() {
   useEffect(() => {
     refreshServerLog()
   }, [refreshServerLog])
+
+  useEffect(() => {
+    const next = resolveScenario(scenarioKey)
+    if (!next) return
+    setScopes(scopesFor(next.help))
+    setApprovalTrigger(careToTrigger(next.care))
+    setSpending(next.spending)
+    setHighlight(next.highlight)
+    setScenarioNote(next.note)
+    setVerdict(null)
+  }, [scenarioKey])
 
   // Form validation state
   const [validation, setValidation] = useState<{ field: string; message: string } | null>(null)
@@ -197,14 +193,7 @@ export function SandboxClient() {
     '?': () => {
       setLog(prev => [...prev, { text: '// Available shortcuts: R=Reset sandbox controls', tone: 'muted' }])
     },
-    'r': () => {
-      setAgent(defaultAgents[0].id)
-      setSpending(1000)
-      setApprovalTrigger('100')
-      setScopes(defaultScopes)
-      setLog([{ text: '// Sandbox controls reset.', tone: 'muted' }])
-      setBanner({ text: 'Sandbox reset', tone: 'ok' })
-    },
+    'r': () => resetControls(),
   })
 
   function timestamp() {
@@ -237,45 +226,88 @@ export function SandboxClient() {
     return { owner, agentId: s.agents[def.id].id, agentKey: s.agents[def.id].key }
   }
 
-  async function runAction(action: SimAction) {
+  function resetControls() {
+    if (killed) {
+      const s = loadSandbox()
+      if (s) saveSandbox({ ...s, agents: {} })
+      setKilled(false)
+    }
+    setAgent('practice')
+    setSpending(1000)
+    setApprovalTrigger('100')
+    setScopes(scopesFor('everyday'))
+    setHighlight(null)
+    setScenarioNote(null)
+    setVerdict(null)
+    setValidation(null)
+    setLog([{ text: '// Sandbox controls reset.', tone: 'muted' }])
+    setBanner({ text: 'Sandbox reset', tone: 'ok' })
+    if (scenarioKey) router.replace(pathname)
+  }
+
+  async function runAction(action: Story) {
     if (busy) return
     setBusy(true)
     const t = timestamp()
     try {
       const { owner, agentId, agentKey } = await ensureSandboxAgent(currentAgent, !killed)
-      const enabledScopes = Object.entries(scopes).filter(([, enabled]) => enabled).map(([scope]) => scope)
       // Revoked agents keep their (dead) key so you can watch the server block them; policy edits are skipped.
       if (!killed) {
-        await owner.setPolicy(agentId, {
-          perActionCap: spending,
-          windowCap: spending,
-          windowSeconds: 86_400,
-          approvalThreshold: approvalTrigger === 'always' ? null : Number(approvalTrigger),
-          alwaysRequireApproval: approvalTrigger === 'always',
-          allowedScopes: enabledScopes,
-        })
+        await owner.setPolicy(agentId, sandboxPolicy(scopes, approvalTrigger, spending))
       }
-      const req = requestFor(action)
+      const req = storyToRequest(action)
       setLog(l => [...l, { text: `[${t}] ${currentAgent.label} → POST /api/enforce "${action.label}"`, tone: 'muted' }])
       const result = await new AegisAgent(agentKey).enforce(req)
       const verdict = result.decision.decision
       if (verdict === 'ALLOWED') {
         setLog(l => [...l, { text: `[${t}] 200 ALLOWED: ${result.reason}`, tone: 'ok' }])
         setBanner({ text: `Allowed: ${action.label}`, tone: 'ok' })
+        setVerdict({
+          tone: 'allowed',
+          title: 'Allowed',
+          meaning: 'This fits the rules you set, so a connected assistant could go ahead. In this practice room, nothing was sent and no money moved.',
+          hint: 'Try a story that spends money, or make the rules stricter and run this again.',
+          actionId: action.id,
+          raw: result.reason,
+        })
       } else if (verdict === 'REQUIRES_APPROVAL' && result.pendingActionId) {
         const pendingId = result.pendingActionId
         setHeld({ actionId: pendingId, agentKey, req })
         setLog(l => [...l, { text: `[${t}] 202 HELD: ${result.reason} Pending action ${pendingId.slice(0, 8)}… queued for you.`, tone: 'warn' }])
         setBanner({ text: 'Held for your approval', tone: 'warn' })
         setApproval({ open: true, desc: `${currentAgent.label} requested "${action.label}" ($${(req.cost ?? 0).toFixed(2)}). The server is holding it until you decide.` })
+        setVerdict({
+          tone: 'held',
+          title: 'Needs your OK',
+          meaning: 'AegisTrust did not let it happen. It is waiting for you. Saying yes allows this exact request once. Saying no stops it.',
+          hint: 'Check the amount and what it would do before you say yes.',
+          actionId: action.id,
+          raw: result.reason,
+        })
       } else {
         setLog(l => [...l, { text: `[${t}] 403 BLOCKED: ${result.reason}`, tone: 'danger' }])
         setBanner({ text: `Blocked: ${action.label}`, tone: 'danger' })
+        setVerdict({
+          tone: 'stopped',
+          title: 'Stopped',
+          meaning: plainBlockedReason(result.reason),
+          hint: 'If this should have been allowed, change a step and try again. If it was a trick, leave the rule as it is.',
+          actionId: action.id,
+          raw: result.reason,
+        })
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'enforcement check failed'
       setLog(l => [...l, { text: `[${t}] ERROR: ${msg}`, tone: 'danger' }])
       setBanner({ text: 'Enforcement error', tone: 'danger' })
+      setVerdict({
+        tone: 'error',
+        title: 'No answer yet',
+        meaning: 'The practice room could not get an answer, so nothing was allowed.',
+        hint: 'Try the story again in a moment.',
+        actionId: action.id,
+        raw: msg,
+      })
     } finally {
       setBusy(false)
       refreshServerLog()
@@ -292,6 +324,14 @@ export function SandboxClient() {
       if (!approved) {
         setLog(l => [...l, { text: `[${t}] You denied it. The held action can never be released.`, tone: 'danger' }])
         setBanner({ text: 'Denied by you', tone: 'danger' })
+        setVerdict({
+          tone: 'stopped',
+          title: 'Stopped',
+          meaning: 'You said no. This request cannot go ahead.',
+          hint: 'If you want a different outcome, change the rules and run the story again.',
+          actionId: verdict?.actionId ?? null,
+          raw: 'Denied by you',
+        })
       } else {
         setLog(l => [...l, { text: `[${t}] You approved it. The agent now polls for its single-use release token…`, tone: 'ok' }])
         const agentClient = new AegisAgent(held.agentKey)
@@ -302,6 +342,16 @@ export function SandboxClient() {
           const replay = await agentClient.enforce({ ...held.req, approvalToken: state.approvalToken })
           setLog(l => [...l, { text: `[${t}] Replay of the same token → ${replay.decision.decision}: ${replay.reason}`, tone: replay.allowed ? 'warn' : 'muted' }])
           setBanner({ text: released.allowed ? 'Approved and released once' : 'Release blocked', tone: released.allowed ? 'ok' : 'danger' })
+          setVerdict({
+            tone: released.allowed ? 'allowed' : 'stopped',
+            title: released.allowed ? 'Allowed' : 'Stopped',
+            meaning: released.allowed
+              ? 'You said yes. AegisTrust released this exact request once. A second use of that yes is refused.'
+              : plainBlockedReason(released.reason),
+            hint: released.allowed ? 'That yes cannot be used again.' : 'The release was refused. The request did not go ahead.',
+            actionId: verdict?.actionId ?? null,
+            raw: released.reason,
+          })
         } else {
           setLog(l => [...l, { text: `[${t}] Action is ${state.status}; nothing to release.`, tone: 'warn' }])
         }
@@ -351,9 +401,51 @@ export function SandboxClient() {
   const toneClass: Record<string, string> = { muted: 'text-gray-400', ok: 'text-emerald-400', warn: 'text-amber-300', danger: 'text-rose-400' }
   const enabledCount = Object.entries(scopes).filter(([, v]) => v).length
 
+  const practiceIds = new Set(['practice', 'inbox-sample', 'bills-sample'])
+  const everyoneAgents = agentList.filter(item => practiceIds.has(item.id) || item.id === agent || item.id.startsWith('custom-'))
+
   return (
     <>
-      <section className="bg-canvas-soft">
+      <div className="for-everyone bg-canvas-soft">
+        <EveryonePanel
+          agents={everyoneAgents}
+          agentId={agent}
+          onAgent={setAgent}
+          customName={customAgentName}
+          onCustomName={setCustomAgentName}
+          onAddCustom={() => {
+            const label = customAgentName.trim()
+            if (!label) return
+            const id = `custom-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`
+            setAgentList(list => [...list, { id, label: `${label} (sample, for practice)`, icon: 'bot' }])
+            setAgent(id)
+            setCustomAgentName('')
+          }}
+          scopes={scopes}
+          onHelp={(id: HelpId) => setScopes(scopesFor(id))}
+          approvalTrigger={approvalTrigger}
+          onCare={(id: CareId) => setApprovalTrigger(careToTrigger(id))}
+          spending={spending}
+          onSpending={handleSpendingChange}
+          spendingError={validation?.field === 'spending' ? validation.message : null}
+          stories={STORIES}
+          highlight={highlight}
+          scenarioNote={scenarioNote}
+          onRun={runAction}
+          busy={busy}
+          killed={killed}
+          onStop={killSwitch}
+          onStartOver={resetControls}
+          onRestore={restoreAccess}
+          verdict={verdict}
+          onYes={() => decide(true)}
+          onNo={() => decide(false)}
+          log={log}
+          clock={clock}
+          serverLog={serverLog}
+        />
+      </div>
+      <section className="for-developers bg-canvas-soft">
         <div className="container-page space-y-6 py-10 md:py-14">
           {/* Kill switch */}
           <div className="card flex flex-col gap-4 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
@@ -420,7 +512,7 @@ export function SandboxClient() {
                     + Add
                   </button>
                 </div>
-                <p className="text-[11px] text-ink-mute">Any agent can be targeted here — this list isn&rsquo;t hardcoded to a fixed set of providers, and any of them can be granted access and killed the same way.</p>
+                <p className="text-[11px] text-ink-mute">These names are sample assistants for practice. AegisTrust does not connect to ChatGPT, Gemini, or any other assistant unless that product calls AegisTrust. Any name can be added, granted access, and revoked the same way.</p>
               </div>
 
               <div className="space-y-3 pt-2">
@@ -508,7 +600,7 @@ export function SandboxClient() {
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {simActions.map((a, idx) => (
+                  {STORIES.map((a, idx) => (
                     <motion.button
                       type="button"
                       key={a.id}

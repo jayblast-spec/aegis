@@ -6,9 +6,11 @@ import { RefreshCw } from 'lucide-react'
 import { AegisError, AegisOwner, type DecisionLogEntry } from '@/lib/aegisSDK'
 import { loadSandbox } from '../lib/sandboxStore'
 import { ServerLogPanel } from '../components/ServerLogPanel'
+import { useAudience } from '../components/AudienceToggle'
 
 /** Reads this browser's sandbox decision log back from the server. */
 export function LedgerLog() {
+  const { isDeveloper } = useAudience()
   const [rows, setRows] = useState<DecisionLogEntry[]>([])
   const [revoked, setRevoked] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -38,10 +40,17 @@ export function LedgerLog() {
     <ServerLogPanel
       rows={rows}
       revoked={revoked}
+      plain={!isDeveloper}
       empty={
-        <>
-          No entries yet. Run an action in the <Link href="/sandbox" className="link">sandbox</Link>.
-        </>
+        isDeveloper ? (
+          <>
+            No entries yet. Run an action in the <Link href="/sandbox" className="link">sandbox</Link>.
+          </>
+        ) : (
+          <>
+            Nothing here yet. Try a story in <Link href="/sandbox" className="link">Try it</Link>.
+          </>
+        )
       }
       action={
         <button type="button" onClick={refresh} disabled={loading} className="btn btn-secondary btn-sm" aria-label="Refresh decision log">

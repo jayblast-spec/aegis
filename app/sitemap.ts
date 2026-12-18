@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { comparisons } from '@/lib/compare'
 import { SITE_URL } from '@/lib/site'
+import { GUIDES } from './guides/guides'
 
 const sections = ['platform', 'thesis', 'sandbox', 'ledger', 'neutrality'] as const
 
@@ -12,6 +13,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(),
       changeFrequency: 'weekly' as const,
       priority: 0.9,
+    })),
+    { url: `${SITE_URL}/guides`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+    ...GUIDES.map(guide => ({
+      url: `${SITE_URL}/guides/${guide.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
     })),
     { url: `${SITE_URL}/compare`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
     ...comparisons.map(c => ({

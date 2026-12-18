@@ -129,6 +129,23 @@
   .code-block {
     @apply rounded-lg border border-night-line bg-night font-mono text-[13px] leading-relaxed text-white;
   }
+
+  /* Saved site voice. The boot script sets data-audience before paint. */
+  .audience-choice {
+    @apply min-h-11 whitespace-nowrap rounded-xs px-2.5 text-[13px] font-medium text-ink-mute transition-colors sm:px-3 sm:text-sm;
+  }
+}
+
+html:not([data-audience='developers']) .for-developers {
+  display: none !important;
+}
+html[data-audience='developers'] .for-everyone {
+  display: none !important;
+}
+html:not([data-audience='developers']) .audience-choice[data-mode='everyone'],
+html[data-audience='developers'] .audience-choice[data-mode='developers'] {
+  background: var(--ink);
+  color: #fff;
 }
 
 /* Faint hex lattice behind the hero, echoing the shield artwork. Pure CSS, no image request. */
