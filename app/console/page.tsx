@@ -7,6 +7,9 @@ import { PageShell, Eyebrow } from '../components/PageShell'
 import { AegisError, AegisOwner, type AgentView, type ApproverView, type DecisionLogEntry, type PendingAction, type ScopeRule } from '@/lib/aegisSDK'
 import { DecisionTable } from '../components/DecisionTable'
 import { CONNECT_APPS, safeStartUrl } from '../lib/connectApps'
+import { FriendlyPolicyEditor } from './FriendlyPolicyEditor'
+import { downloadSignInKey } from '../lib/downloadKey'
+import { HardStopCard } from './HardStopCard'
 
 const OWNER_KEY_STORAGE = 'aegis.ownerKey'
 const panel = 'card p-5 sm:p-6'
@@ -135,17 +138,28 @@ export default function ConsolePage() {
     <PageShell>
       <section className="border-b border-hairline">
         <div className="container-page max-w-6xl py-12 md:py-16">
-          <Eyebrow icon={<LayoutDashboard className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />}>Owner console</Eyebrow>
-          <h1 className="mt-5 text-display-lg text-ink md:text-display-xl">Set limits once. Approve, revoke, audit.</h1>
-          <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
-            Every agent you register gets its own API key. It must call <code className="rounded-xs bg-canvas-soft px-1 py-0.5 text-[0.9em] text-ink">/api/enforce</code> before acting, and the
-            answer is allowed, held for your approval, or blocked. Everything below is read from the server&rsquo;s database, not this browser.
-          </p>
+          <div className="for-everyone">
+            <Eyebrow icon={<LayoutDashboard className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />}>My rules</Eyebrow>
+            <h1 className="mt-5 text-display-lg text-ink md:text-display-xl">You decide what your AI is allowed to do.</h1>
+            <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
+              Save rules here when an app connects to AegisTrust, such as FloodOS. You do not need to code. AegisTrust does not control ChatGPT or Gemini on its own. This is an early build and has not been externally audited.
+            </p>
+          </div>
+          <div className="for-developers">
+            <Eyebrow icon={<LayoutDashboard className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />}>Owner console</Eyebrow>
+            <h1 className="mt-5 text-display-lg text-ink md:text-display-xl">Set limits once. Approve, revoke, audit.</h1>
+            <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
+              Every agent you register gets its own API key. It must call <code className="rounded-xs bg-canvas-soft px-1 py-0.5 text-[0.9em] text-ink">/api/enforce</code> before acting, and the
+              answer is allowed, held for your approval, or blocked. Everything below is read from the server&rsquo;s database, not this browser.
+            </p>
+          </div>
         </div>
       </section>
 
       <div className="bg-canvas-soft">
         <div className="container-page max-w-6xl space-y-6 py-10 md:py-12">
+          <HardStopCard ownerKey={ownerKey} />
+
           <div aria-live="polite" className="min-h-[1.5rem]">
             {message && (
               <p className={`rounded-md border px-3 py-2 text-sm ${message.tone === 'ok' ? 'border-emerald-200 bg-brand-tint text-brand-text' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>{message.text}</p>
@@ -155,42 +169,52 @@ export default function ConsolePage() {
           {!owner ? (
             <section className="grid gap-6 md:grid-cols-2">
               <div className={`${panel} space-y-4`}>
-                <h2 className={sectionTitle}>Create an owner account</h2>
-                <p className="text-sm text-ink-mute">You get an owner key, shown once. AegisTrust stores only its SHA-256 hash, so it cannot be recovered. Keep it like a password.</p>
+                <h2 className={sectionTitle}><span className="for-everyone">Create a sign-in key</span><span className="for-developers">Create an owner account</span></h2>
+                <p className="text-sm text-ink-mute"><span className="for-everyone">You get a sign-in key, shown once. AegisTrust keeps only a scrambled copy, so it cannot show the key again. Download a backup and keep it private.</span><span className="for-developers">You get an owner key, shown once. AegisTrust stores only its SHA-256 hash, so it cannot be recovered. Keep it like a password.</span></p>
                 <div className="space-y-1.5">
                   <label className="block text-micro font-medium text-ink-2" htmlFor="owner-label">Label (optional)</label>
                   <input id="owner-label" value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Personal agents" className="field" />
                 </div>
-                <button type="button" onClick={createOwner} disabled={busy} className="btn btn-primary w-full">Create owner account</button>
+                <button type="button" onClick={createOwner} disabled={busy} className="btn btn-primary min-h-11 w-full"><span className="for-everyone">Create a sign-in key</span><span className="for-developers">Create owner account</span></button>
               </div>
               <div className={`${panel} space-y-4`}>
-                <h2 className={sectionTitle}>Sign in with an owner or approver key</h2>
+                <h2 className={sectionTitle}><span className="for-everyone">I already have a sign-in key</span><span className="for-developers">Sign in with an owner or approver key</span></h2>
                 <div className="space-y-1.5">
                   <label className="block text-micro font-medium text-ink-2" htmlFor="owner-key">Owner key, or an approver key someone gave you</label>
                   <input id="owner-key" value={pasteKey} onChange={e => setPasteKey(e.target.value)} placeholder="aeg_own_… or aeg_apr_…" autoComplete="off" className="field font-mono" />
                 </div>
                 <button type="button" onClick={signIn} disabled={busy || !pasteKey.trim()} className="btn btn-secondary w-full">Sign in</button>
-                <p className="text-micro text-ink-mute">The key is kept in this browser&rsquo;s local storage until you sign out.</p>
+                <p className="text-micro text-ink-mute">Keep this key private. Sign out when you are done.</p>
               </div>
             </section>
           ) : (
             <>
-              {revealedOwnerKey && <SecretBox title="Your owner key (shown once)" secret={revealedOwnerKey} onDone={() => setRevealedOwnerKey(null)} />}
+              {revealedOwnerKey && <SecretBox title="Your sign-in key (shown once)" secret={revealedOwnerKey} onDone={() => setRevealedOwnerKey(null)} downloadName="aegistrust-sign-in-key.txt" />}
 
               <section className="card flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
                 <div className="font-mono text-micro text-ink-mute">
                   {isApprover ? 'Signed in as an approver' : 'Signed in'} with <span className="text-brand-text">{ownerKey!.slice(0, 14)}…</span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  {!isApprover && ownerKey && (
+                    <button type="button" onClick={() => downloadSignInKey(ownerKey)} className="btn btn-secondary btn-sm min-h-11">
+                      Download sign-in key
+                    </button>
+                  )}
                   {!isApprover && <button
                     type="button"
-                    onClick={() => run(async () => { const ids = await owner.revokeAll(); setMessage({ text: `Kill switch: ${ids.length} agent(s) revoked.`, tone: 'ok' }) })}
+                    onClick={() => run(async () => {
+                      const ids = await owner.revokeAll()
+                      const plain = document.documentElement.dataset.audience !== 'developers'
+                      setMessage({ text: plain ? `Stopped ${ids.length} assistant${ids.length === 1 ? '' : 's'}.` : `Kill switch: ${ids.length} agent(s) revoked.`, tone: 'ok' })
+                    })}
                     disabled={busy || !agents.some(a => a.status === 'active')}
-                    className="btn btn-danger btn-sm uppercase tracking-wider"
+                    className="btn btn-danger btn-sm min-h-11"
                   >
-                    Revoke all agents
+                    <span className="for-everyone">Stop all my assistants</span>
+                    <span className="for-developers">Revoke all agents</span>
                   </button>}
-                  <button type="button" onClick={signOut} className="btn btn-secondary btn-sm">Sign out</button>
+                  <button type="button" onClick={signOut} className="btn btn-secondary btn-sm min-h-11">Sign out</button>
                 </div>
               </section>
 
@@ -198,11 +222,11 @@ export default function ConsolePage() {
 
               {!isApprover && <section className={`${panel} space-y-5`}>
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                  <h2 className={sectionTitle}>Agents</h2>
+                  <h2 className={sectionTitle}><span className="for-everyone">Assistants</span><span className="for-developers">Agents</span></h2>
                   <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newAgentName.trim(); if (!n) return; run(async () => { const r = await owner.createAgent(n); setRevealedAgentKey({ name: n, key: r.agentKey }); setNewAgentName(''); setEditing(r.agent.id) }, 'Agent registered. Set its policy below; until then every request is blocked.') }}>
                     <label htmlFor="agent-name" className="sr-only">Agent name</label>
-                    <input id="agent-name" value={newAgentName} onChange={e => setNewAgentName(e.target.value)} placeholder="Agent name" maxLength={80} className="field" />
-                    <button disabled={busy || !newAgentName.trim()} className="btn btn-primary">Register</button>
+                    <input id="agent-name" value={newAgentName} onChange={e => setNewAgentName(e.target.value)} placeholder="Assistant name" maxLength={80} className="field min-h-11" />
+                    <button disabled={busy || !newAgentName.trim()} className="btn btn-primary min-h-11"><span className="for-everyone">Add</span><span className="for-developers">Register</span></button>
                   </form>
                 </div>
                 {revealedAgentKey && <SecretBox title={`API key for “${revealedAgentKey.name}” (shown once)`} secret={revealedAgentKey.key} onDone={() => setRevealedAgentKey(null)} />}
@@ -221,15 +245,22 @@ export default function ConsolePage() {
                             <span className={`${statusPill} ${a.status === 'active' ? 'border-emerald-200 bg-brand-tint text-brand-text' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>{a.status.toUpperCase()}</span>
                             {a.status === 'active' && (
                               <>
-                                <button type="button" onClick={() => setEditing(editing === a.id ? null : a.id)} aria-expanded={editing === a.id} className="btn btn-secondary btn-sm">{editing === a.id ? 'Close' : 'Edit policy'}</button>
-                                <button type="button" onClick={() => run(async () => { await owner.revoke(a.id) }, `${a.name} revoked. Its key is now blocked.`)} disabled={busy} className="btn btn-danger btn-sm">Revoke</button>
+                                <button type="button" onClick={() => setEditing(editing === a.id ? null : a.id)} aria-expanded={editing === a.id} className="btn btn-secondary btn-sm min-h-11">{editing === a.id ? 'Close' : <><span className="for-everyone">Edit rules</span><span className="for-developers">Edit policy</span></>}</button>
+                                <button type="button" onClick={() => run(async () => { await owner.revoke(a.id) }, document.documentElement.dataset.audience === 'developers' ? `${a.name} revoked. Its key is now blocked.` : `${a.name} is stopped. Its key is now blocked.`)} disabled={busy} className="btn btn-danger btn-sm min-h-11"><span className="for-everyone">Stop</span><span className="for-developers">Revoke</span></button>
                               </>
                             )}
                           </div>
                         </div>
                         <PolicySummary agent={a} />
                         {editing === a.id && a.status === 'active' && (
-                          <PolicyEditor agent={a} busy={busy} onSave={policy => run(async () => { await owner.setPolicy(a.id, policy); setEditing(null) }, 'Policy saved.')} />
+                          <>
+                            <div className="for-everyone">
+                              <FriendlyPolicyEditor agent={a} busy={busy} onSave={policy => run(async () => { await owner.setPolicy(a.id, policy); setEditing(null) }, 'Rules saved.')} />
+                            </div>
+                            <div className="for-developers">
+                              <PolicyEditor agent={a} busy={busy} onSave={policy => run(async () => { await owner.setPolicy(a.id, policy); setEditing(null) }, 'Policy saved.')} />
+                            </div>
+                          </>
                         )}
                       </li>
                     ))}
@@ -290,16 +321,17 @@ export default function ConsolePage() {
 
               {!isApprover && <section className={`${panel} space-y-4`}>
                 <div className="flex items-center justify-between">
-                  <h2 className={sectionTitle}>Decision log</h2>
-                  <span className="font-mono text-[11px] text-ink-mute">append-only · newest first</span>
+                  <h2 className={sectionTitle}><span className="for-everyone">History</span><span className="for-developers">Decision log</span></h2>
+                  <span className="font-mono text-[11px] text-ink-mute"><span className="for-everyone">Newest first</span><span className="for-developers">append-only · newest first</span></span>
                 </div>
-                <DecisionTable rows={log} />
+                <div className="for-everyone"><DecisionTable rows={log} plain /></div>
+                <div className="for-developers"><DecisionTable rows={log} /></div>
               </section>}
             </>
           )}
 
           <p className="text-micro text-ink-mute">
-            New to AegisTrust? Try rules and approvals first in the <Link href="/sandbox" className="link">sandbox</Link>, no account needed.
+            New to AegisTrust? Try rules first in the <Link href="/sandbox" className="link">practice room</Link>, then <Link href="/connect" className="link">connect an assistant</Link>. No account needed for the practice room.
           </p>
         </div>
       </div>
@@ -307,15 +339,17 @@ export default function ConsolePage() {
   )
 }
 
-function SecretBox({ title, secret, onDone }: { title: string; secret: string; onDone: () => void }) {
+function SecretBox({ title, secret, onDone, downloadName }: { title: string; secret: string; onDone: () => void; downloadName?: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="space-y-2 rounded-md border border-emerald-200 bg-brand-tint p-4" role="status">
       <div className="text-sm font-semibold text-ink">{title}</div>
+      <p className="text-sm text-ink-mute">Keep this private. AegisTrust cannot show it again.</p>
       <code className="code-block block break-all p-3 text-micro">{secret}</code>
-      <div className="flex gap-2">
-        <button type="button" onClick={() => { navigator.clipboard?.writeText(secret).then(() => setCopied(true)).catch(() => undefined) }} className="btn btn-primary btn-sm">{copied ? 'Copied' : 'Copy'}</button>
-        <button type="button" onClick={onDone} className="btn btn-secondary btn-sm">I saved it</button>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button type="button" onClick={() => { navigator.clipboard?.writeText(secret).then(() => setCopied(true)).catch(() => undefined) }} className="btn btn-primary btn-sm min-h-11">{copied ? 'Copied' : 'Copy'}</button>
+        {downloadName && <button type="button" onClick={() => downloadSignInKey(secret, downloadName)} className="btn btn-secondary btn-sm min-h-11">Download sign-in key</button>}
+        <button type="button" onClick={onDone} className="btn btn-secondary btn-sm min-h-11">I saved it</button>
       </div>
     </div>
   )
@@ -323,16 +357,21 @@ function SecretBox({ title, secret, onDone }: { title: string; secret: string; o
 
 function PolicySummary({ agent }: { agent: AgentView }) {
   const p = agent.policy
-  if (!p) return <p className="text-micro text-amber-800">No policy yet: every request from this agent is blocked (fail closed).</p>
+  if (!p) return <p className="text-sm text-amber-800"><span className="for-everyone">No rules yet, so every request is stopped.</span><span className="for-developers">No policy yet: every request from this agent is blocked (fail closed).</span></p>
+  const ask = p.alwaysRequireApproval ? 'Asks you before every action.' : p.approvalThreshold === null ? 'Does not ask just because of the price.' : `Asks you above $${p.approvalThreshold.toFixed(2)} when a job has no rule of its own.`
+  const spend = p.perActionCap === null ? 'Spending is off.' : `Up to $${p.perActionCap.toFixed(2)} on one action.`
   return (
-    <p className="font-mono text-micro text-ink-mute">
+    <>
+      <p className="for-everyone text-sm text-ink-mute">{spend} {ask} {p.allowedScopes.length > 0 ? `Allowed jobs: ${p.allowedScopes.join(', ')}.` : 'No jobs are on the allowed list.'}</p>
+      <p className="for-developers font-mono text-micro text-ink-mute">
       {p.perActionCap === null
         ? 'no spending'
         : `≤ $${p.perActionCap.toFixed(2)}/action · $${(p.windowCap ?? p.perActionCap).toFixed(2)} per ${Math.round(p.windowSeconds / 3600) || 1}h rolling`}{' '}
       · approval{' '}
       {p.alwaysRequireApproval ? 'always' : p.approvalThreshold === null ? 'never' : `over $${p.approvalThreshold.toFixed(2)}`} · scopes [{p.allowedScopes.join(', ')}]
       {Object.keys(p.scopeRules ?? {}).length > 0 && <> · per type [{formatScopeRules(p.scopeRules ?? {}).split('\n').join(' | ')}]</>}
-    </p>
+      </p>
+    </>
   )
 }
 

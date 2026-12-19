@@ -5,6 +5,7 @@
 import type { Db, Queryable } from './db'
 import { generateSecret, payloadHash, secretKind, sha256Hex } from './crypto'
 import { evaluate, fmt, maxApproversRequired, parseActionRequest, parsePolicy, ValidationError, type Decision, type PolicyRecord, type ScopeRule } from './policy'
+import { HARD_STOP_OFF, HARD_STOP_ON, HARD_STOP_REASON, hardStopActive } from './hardStop'
 
 export class HttpError extends Error {
   constructor(
@@ -550,6 +551,8 @@ export interface EnforceBody {
   expiresAt?: string
   released?: boolean
   logId: string
+  /** SHA-256 of the exact request this receipt is bound to. */
+  payloadHash: string
   decision: { timestamp: string; agentId: string; action: string; decision: Decision }
 }
 
@@ -586,6 +589,7 @@ export async function enforce(db: Db, auth: AgentAuth, body: Record<string, unkn
         allowed: decision === 'ALLOWED',
         reason,
         logId: log.id,
+        payloadHash: hash,
         decision: { timestamp: log.createdAt, agentId: auth.agentId, action: req.action, decision },
       }
       if (decision === 'REQUIRES_APPROVAL') {
@@ -603,6 +607,8 @@ export async function enforce(db: Db, auth: AgentAuth, body: Record<string, unkn
     // Fresh read under the agent lock: a revoke that committed a moment ago is visible here.
     const agent = await q.query<{ status: string }>('select status from aegis.agents where id = $1', [auth.agentId])
     if (agent.rows[0]?.status !== 'active') return finish('BLOCKED', 'Agent access revoked by owner')
+    // Workspace override. Prior rules stay stored; resume only appends the off line.
+    if (await hardStopActive(q, auth.ownerId)) return finish('BLOCKED', HARD_STOP_REASON)
 
     const policyRes = await q.query<PolicyRow>(`select ${POLICY_COLUMNS} from aegis.policies where agent_id = $1`, [auth.agentId])
     const policyRow = policyRes.rows[0]
@@ -960,6 +966,28 @@ export async function listDecisions(db: Db, ownerId: string, opts: { limit?: num
       payloadHash: r.payload_hash,
       createdAt: iso(r.created_at),
     }))
+  })
+}
+
+export async function getHardStop(db: Db, ownerId: string): Promise<{ active: boolean }> {
+  return db.tx(ownerId, async q => ({ active: await hardStopActive(q, ownerId) }))
+}
+
+/** Append the on or off line. Rules on each policy are left untouched. */
+export async function setHardStop(db: Db, ownerId: string, active: boolean): Promise<{ active: boolean }> {
+  return db.tx(ownerId, async q => {
+    const current = await hardStopActive(q, ownerId)
+    if (current === active) return { active }
+    await writeLog(q, {
+      ownerId,
+      agentId: null,
+      eventType: 'policy_set',
+      reason: active ? HARD_STOP_ON : HARD_STOP_OFF,
+      actorType: 'owner',
+      actorId: ownerId,
+      action: active ? 'Emergency Hard Stop' : 'Resume Normal Rules',
+    })
+    return { active }
   })
 }
 

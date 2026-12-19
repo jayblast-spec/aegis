@@ -53,9 +53,9 @@ export const comparisons: Comparison[] = [
     pricingAegis: PRICING_AEGIS,
     pricingOther: 'Freemium: free to start building, then usage-based pricing as active agent identities scale (per Auth0’s own site).',
     freeAegis: FREE_AEGIS,
-    freeOther: 'Yes — Auth0 advertises a free tier to start building before paying for active agent identities.',
+    freeOther: 'Yes: Auth0 advertises a free tier to start building before paying for active agent identities.',
     speedAegis: 'Fast: set rules in the owner console, issue the agent its own API key, and add one POST /api/enforce call before the agent acts.',
-    speedOther: 'Slower to first value — requires SDK integration, identity configuration, and token/scope design before an agent can call anything.',
+    speedOther: 'Slower to first value: requires SDK integration, identity configuration, and token/scope design before an agent can call anything.',
     accuracyAegis: 'Checks the exact request against the rules for its action type: allowed values per parameter, measured limits, rate limits and approval thresholds. Unknown fields and reserved names are rejected.',
     accuracyOther: 'Fine-grained, enforced scopes and short-lived tokens designed to hold up under real production traffic.',
     easeAegis: 'Rules, approvals and the kill switch live in a web console; the agent side is a single HTTP call.',
@@ -76,7 +76,7 @@ export const comparisons: Comparison[] = [
       'Backed by Auth0’s existing enterprise compliance and support',
     ],
     consOther: [
-      'Requires developer integration — not something an individual end user configures directly',
+      'Requires developer integration: not something an individual end user configures directly',
       'Roadmap items like Agent-as-Principal and Agent Gateway are still emerging',
       'Overhead is hard to justify for a single personal agent or a small project',
     ],
@@ -98,7 +98,7 @@ export const comparisons: Comparison[] = [
     useCaseAegis:
       'An owner wants to set rules per action type (allowed values, measured limits, rate limits, approval thresholds) in a console rather than a policy language, and have every agent action checked against them on the server before it runs.',
     useCaseOther:
-      'A platform team wants to replace scattered permission checks with a centralized policy engine (RBAC/ABAC/ReBAC) that agents, services, and users all evaluate against — including per-tool-call checks on MCP traffic.',
+      'A platform team wants to replace scattered permission checks with a centralized policy engine (RBAC/ABAC/ReBAC) that agents, services, and users all evaluate against: including per-tool-call checks on MCP traffic.',
     rows: [
       { label: 'Policy model', aegis: 'Rules per action type: allowed actions, allowed values per parameter (e.g. zone in VING1|AUSG1), measured limits (e.g. litres_per_min <= 5000), rate limits, approval policy', other: 'Formal policy as code (RBAC, ABAC, ReBAC), with a no-code editor option' },
       { label: 'Subjects governed', aegis: 'The agents an owner connects, each with its own API key', other: 'Humans, services, and agents under one unified model' },
@@ -109,9 +109,9 @@ export const comparisons: Comparison[] = [
     pricingAegis: PRICING_AEGIS,
     pricingOther: 'Pricing is disclosed on request via Permit.io’s site; no public flat rate is listed there.',
     freeAegis: FREE_AEGIS,
-    freeOther: 'Permit.io’s site does not clearly state a self-serve free tier — check their current pricing page before assuming one.',
+    freeOther: 'Permit.io’s site does not clearly state a self-serve free tier: check their current pricing page before assuming one.',
     speedAegis: 'Minutes: define rules for an action type, issue the agent a key, and call /api/enforce before it acts.',
-    speedOther: 'Longer runway — requires modeling a policy schema and integrating the PDP or gateway into your stack.',
+    speedOther: 'Longer runway: requires modeling a policy schema and integrating the PDP or gateway into your stack.',
     accuracyAegis: 'Each request is checked against explicit rules for its action type. Unknown fields and reserved names are rejected rather than ignored, and each agent has a cap on waiting requests.',
     accuracyOther: 'Formal policy evaluation (RBAC/ABAC/ReBAC) built to hold up against adversarial or ambiguous access requests, including prompt-injection-aware checks on agent tool calls.',
     easeAegis: 'Owner console with structured rule fields; no policy language to learn.',
@@ -140,7 +140,7 @@ export const comparisons: Comparison[] = [
       'Permit.io is a unified authorization platform for teams that want one policy model across humans, services, and agents, including live MCP tool-call governance through its gateway. AegisTrust focuses on one job: governing what connected agents do, action by action, with human approval and a kill switch built in. Teams that need organization-wide RBAC/ABAC/ReBAC policy fit Permit.io; owners who need agent actions allowed, held, or blocked on the server with an append-only record fit AegisTrust.',
     faqs: [
       { q: 'Does AegisTrust use a policy engine like Permit.io’s PDP?', a: 'AegisTrust makes its decisions on its own server. An agent calls POST /api/enforce, AegisTrust evaluates the request against the owner’s rules for that action type, and returns 200 allowed, 202 held for approval, or 403 blocked. Rules are structured fields rather than a formal policy language.' },
-      { q: 'Is Permit.io meant for individual consumers?', a: 'No — it’s built for engineering and platform teams securing applications, APIs, and agents at the infrastructure level, not for an individual configuring their own personal agent.' },
+      { q: 'Is Permit.io meant for individual consumers?', a: 'No: it’s built for engineering and platform teams securing applications, APIs, and agents at the infrastructure level, not for an individual configuring their own personal agent.' },
       { q: 'Which one enforces MCP tool-call restrictions today?', a: 'Permit.io, via its MCP Gateway. AegisTrust governs actions over HTTP: the agent calls POST /api/enforce before acting, and AegisTrust allows, holds, or blocks that specific action.' },
     ],
   },
@@ -154,7 +154,7 @@ export const comparisons: Comparison[] = [
     useCaseAegis:
       'An owner wants agent actions checked against concrete rules (allowed values, measured limits, rate limits), risky actions held for approvers they choose, and every decision written to an append-only log.',
     useCaseOther:
-      'A development team wants to move permission logic out of application code and into a single, testable policy service that any system — including AI workloads — calls for an allow/deny decision.',
+      'A development team wants to move permission logic out of application code and into a single, testable policy service that any system: including AI workloads: calls for an allow/deny decision.',
     rows: [
       { label: 'Policy language', aegis: 'Structured rules per action type, set in the owner console', other: 'Human-readable YAML supporting RBAC, ABAC, ReBAC, and PBAC' },
       { label: 'Decision latency', aegis: 'Decided on the server for each request, before the agent acts', other: 'Sub-millisecond decisions from a locally deployed Policy Decision Point' },
@@ -165,7 +165,7 @@ export const comparisons: Comparison[] = [
     pricingAegis: PRICING_AEGIS,
     pricingOther: 'Free and paid tiers exist; Cerbos’s site does not publish exact figures.',
     freeAegis: FREE_AEGIS,
-    freeOther: 'Yes — the Cerbos PDP is open-source, and Cerbos Hub offers a free tier for policy management.',
+    freeOther: 'Yes: the Cerbos PDP is open-source, and Cerbos Hub offers a free tier for policy management.',
     speedAegis: 'Quick to start: no policy files to write and no decision service to deploy; the agent adds one call to /api/enforce.',
     speedOther: 'Fast per-decision (sub-millisecond) once deployed, but initial setup requires writing and testing policies.',
     accuracyAegis: 'Explicit checks on the exact request: allowed values per parameter, measured limits, rate limits and approval thresholds. Unknown fields are rejected.',
@@ -210,7 +210,7 @@ export const comparisons: Comparison[] = [
     useCaseAegis:
       'An owner wants to control what agents actually do (which actions, which values, how often) and have people they choose approve the risky ones, without building identity infrastructure.',
     useCaseOther:
-      'A company needs to build authentication and identity journeys — including passkeys, SSO, MFA, and now AI agent and MCP server identity — without building that infrastructure from scratch.',
+      'A company needs to build authentication and identity journeys: including passkeys, SSO, MFA, and now AI agent and MCP server identity: without building that infrastructure from scratch.',
     rows: [
       { label: 'Core domain', aegis: 'Action-level enforcement for connected agents', other: 'Full identity and access management (auth, consent, credentials, MFA)' },
       { label: 'Builder', aegis: 'Owner console for rules per action type, approvers and agent keys', other: 'A no-code, drag-and-drop workflow builder for identity journeys' },
@@ -221,7 +221,7 @@ export const comparisons: Comparison[] = [
     pricingAegis: PRICING_AEGIS,
     pricingOther: 'Not published on the marketing page; Descope’s site does not state specific tier pricing.',
     freeAegis: FREE_AEGIS,
-    freeOther: 'Not clearly stated on Descope’s site — verify current tiers on their pricing page before assuming a free plan.',
+    freeOther: 'Not clearly stated on Descope’s site: verify current tiers on their pricing page before assuming a free plan.',
     speedAegis: 'Immediate: no identity flows to configure; the agent adds one call before it acts.',
     speedOther: 'Fast for standard flows via no-code builder, but agent/MCP identity setup still requires integration work.',
     accuracyAegis: 'Checks each request against the owner’s rules (allowed values, measured limits, rate limits) and rejects unknown fields and reserved names.',
@@ -249,7 +249,7 @@ export const comparisons: Comparison[] = [
       'Still requires integration work for agent/MCP-specific identity',
     ],
     verdict:
-      'Descope is identity infrastructure for companies — it authenticates users, agents, and MCP servers at scale. AegisTrust works at the next layer: when an agent acts, AegisTrust decides on the server whether that action is allowed, needs approval, or is blocked, and records the decision in an append-only log. Identity (who is this agent, proven how) is Descope’s strength; authority over each action (what may this agent do right now) is AegisTrust’s.',
+      'Descope is identity infrastructure for companies: it authenticates users, agents, and MCP servers at scale. AegisTrust works at the next layer: when an agent acts, AegisTrust decides on the server whether that action is allowed, needs approval, or is blocked, and records the decision in an append-only log. Identity (who is this agent, proven how) is Descope’s strength; authority over each action (what may this agent do right now) is AegisTrust’s.',
     faqs: [
       { q: 'Does AegisTrust authenticate agents like Descope does?', a: 'AegisTrust authenticates agents only to its own API, with per-agent keys stored as SHA-256 hashes. It is not an identity platform and offers no login flows, SSO or MFA. Its job is deciding whether each action goes ahead.' },
       { q: 'Can Descope and AegisTrust be used together?', a: 'Yes. Descope can prove which agent or user is acting; AegisTrust then decides, per action, whether that agent may proceed, needs approval, or is blocked.' },
@@ -300,7 +300,7 @@ export const comparisons: Comparison[] = [
       'Generates compliance-ready audit logs for incident response',
     ],
     consOther: [
-      'Primarily reactive — much of its value is discovering agents after they’re already active',
+      'Primarily reactive: much of its value is discovering agents after they’re already active',
       'Built for organizations, not an individual’s personal agent',
       'Public pricing is not itemized',
     ],
@@ -308,7 +308,7 @@ export const comparisons: Comparison[] = [
       'Oso finds and watches agents across an organization, including ones IT never approved, and flags or blocks risky behavior. AegisTrust governs the agents you connect: each action is checked on the server before it runs, risky ones wait for named approvers, and every decision lands in an append-only log. Discovery and monitoring are Oso’s strength; preventive, per-action enforcement is AegisTrust’s. A security stack can run both.',
     faqs: [
       { q: 'Does AegisTrust detect agents I didn’t know were running, like Oso does?', a: 'No. Oso finds agents across an organization; AegisTrust governs the agents you connect, each with its own API key.' },
-      { q: 'Is Oso meant for individual consumers?', a: 'No — Oso is built for enterprise security and platform teams governing agent use across an organization, not for a single person’s personal agent.' },
+      { q: 'Is Oso meant for individual consumers?', a: 'No: Oso is built for enterprise security and platform teams governing agent use across an organization, not for a single person’s personal agent.' },
       { q: 'Which one would catch a misbehaving agent already in production?', a: 'Oso watches agent behavior across an organization and flags risk. AegisTrust stops a connected agent at the moment it asks to act: an out-of-policy request gets a 403, and the owner can revoke one or all agents server-side, cancelling their waiting requests.' },
     ],
   },

@@ -5,7 +5,7 @@ import { PageShell, PageIntro, NextStep } from '../components/PageShell'
 import { PlainWords, Steps, Example, Faq } from '../components/Explain'
 
 export const metadata: Metadata = {
-  title: 'Thesis — The trust layer every agent will need | AegisTrust',
+  title: 'Thesis: The trust layer every agent will need | AegisTrust',
   description: 'Not another AI assistant. Why a neutral, portable boundary for every AI agent has to exist, and why the urgency is real.',
   alternates: { canonical: `${SITE_URL}/thesis` },
 }
@@ -13,25 +13,25 @@ export const metadata: Metadata = {
 const evidence = [
   {
     stat: '57%',
-    body: 'of consumers say data security and privacy would most increase their willingness to trust a personal AI assistant — ahead of transparency (48%) and human oversight (46%).',
+    body: 'of consumers say data security and privacy would most increase their willingness to trust a personal AI assistant: ahead of transparency (48%) and human oversight (46%).',
     source: 'Zendesk / YouGov, 2026 CX Trends Report',
     href: 'https://www.zendesk.com/newsroom/press-releases/global-survey-reveals-growing-consumer-trust-in-personal-ai-assistants/',
   },
   {
     stat: '+63%',
-    body: 'year-over-year rise in consumer demand for AI transparency — yet only 37% of organizations currently explain how their AI reaches a decision.',
+    body: 'year-over-year rise in consumer demand for AI transparency: yet only 37% of organizations currently explain how their AI reaches a decision.',
     source: 'Zendesk, 2026 CX Trends Report',
     href: 'https://www.zendesk.com/blog/zendesk-insights/expertise/cutting-through-the-noise-how-ai-transparency-is-changing-cx-for-good/',
   },
   {
     stat: 'NIST AI RMF',
-    body: 'names transparency, accountability, and human oversight matched to risk as core requirements for trustworthy AI — exactly the properties a delegation boundary is built to enforce.',
+    body: 'names transparency, accountability, and human oversight matched to risk as core requirements for trustworthy AI: exactly the properties a delegation boundary is built to enforce.',
     source: 'NIST AI Risk Management Framework',
     href: 'https://www.nist.gov/itl/ai-risk-management-framework',
   },
   {
     stat: '“Unlikely to ever be fully solved”',
-    body: 'is how OpenAI describes prompt injection for browser agents — malicious instructions hidden in ordinary web content that can hijack what an agent does next.',
+    body: 'is how OpenAI describes prompt injection for browser agents: malicious instructions hidden in ordinary web content that can hijack what an agent does next.',
     source: 'OpenAI, hardening ChatGPT Atlas',
     href: 'https://openai.com/index/hardening-atlas-against-prompt-injection/',
   },

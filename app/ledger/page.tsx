@@ -7,8 +7,8 @@ import { LedgerLog } from './LedgerLog'
 import { PlainWords, Faq } from '../components/Explain'
 
 export const metadata: Metadata = {
-  title: 'Action Ledger — Every decision, on the record | AegisTrust',
-  description: 'Each enforcement decision, approval, denial and revoke is written to an append-only table with the actor and a server timestamp.',
+  title: 'History: what your AI asked to do | AegisTrust',
+  description: 'A plain-language history of what connected assistants asked to do, and whether AegisTrust allowed it, waited for you, or stopped it.',
   alternates: { canonical: `${SITE_URL}/ledger` },
 }
 
@@ -17,7 +17,22 @@ export default function LedgerPage() {
     <PageShell>
       <section>
         <div className="container-page grid items-start gap-12 py-14 md:py-20 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-4">
+          <div className="for-everyone space-y-6 lg:col-span-4">
+            <Eyebrow>History</Eyebrow>
+            <h1 className="text-display-lg text-ink">What your assistants <span className="accent">asked</span> to do.</h1>
+            <p className="text-base leading-relaxed text-ink-mute">
+              Each time a connected assistant asks, AegisTrust writes the request and the answer. New lines can be added. Old lines are not edited or deleted. What you see here is from the practice room in this browser.
+            </p>
+            <div className="card flex items-start gap-3 p-4">
+              <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-brand-text" aria-hidden="true" />
+              <div>
+                <h2 className="text-sm font-medium text-ink">A yes works once</h2>
+                <p className="mt-1 text-caption text-ink-mute">Saying yes releases that exact request once. A different amount, recipient, or assistant is refused, and a second use is refused.</p>
+              </div>
+            </div>
+            <Link href="/console" className="btn btn-secondary min-h-11">Open my rules</Link>
+          </div>
+          <div className="for-developers space-y-6 lg:col-span-4">
             <Eyebrow>Action Ledger</Eyebrow>
             <h1 className="text-display-lg text-ink">Every decision, <span className="accent">on</span> the record.</h1>
             <p className="text-base leading-relaxed text-ink-mute">
@@ -72,12 +87,17 @@ export default function LedgerPage() {
       <Faq
         items={[
           { q: 'Can anyone edit or delete an entry?', a: 'No. The database itself refuses edits and deletes to the ledger, including from the AegisTrust app. New entries can only be added.' },
-          { q: 'Who can see my ledger?', a: 'Only you, with your owner key, in the owner console. Each owner sees only their own agents and decisions.' },
+          { q: 'Who can see my history?', a: 'Only you, with your sign-in key. Each person sees only their own assistants and decisions. In For Developers that key is called the owner key.' },
           { q: 'Can the history be rewritten?', a: 'No. The database refuses edits and deletes to the ledger, including from the AegisTrust app itself. History can only grow, so what happened stays on the record.' },
         ]}
       />
 
-      <NextStep href="/neutrality" label="Next" title="The trust protocol agents will need." />
+      <div className="for-everyone">
+        <NextStep href="/guides" label="Next" title="Read a short guide for everyday rules." />
+      </div>
+      <div className="for-developers">
+        <NextStep href="/neutrality" label="Next" title="The trust protocol agents will need." />
+      </div>
     </PageShell>
   )
 }

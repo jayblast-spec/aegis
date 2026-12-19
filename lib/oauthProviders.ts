@@ -41,6 +41,19 @@ export function oauthRedirectUri(origin: string) {
   return `${origin}/oauth/callback`
 }
 
+/** Only the public site may complete the legacy OAuth exchange. */
+export function trustedAppOrigin(claimed: unknown): string | null {
+  if (typeof claimed !== 'string' || claimed.length > 200) return null
+  let url: URL
+  try {
+    url = new URL(claimed)
+  } catch {
+    return null
+  }
+  if (url.username || url.password || url.protocol !== 'https:' || url.origin !== 'https://aegistrust.digital') return null
+  return url.origin
+}
+
 export function buildOAuthAuthUrl(providerId: string, origin: string) {
   const provider = OAUTH_PROVIDERS[providerId]
   if (!provider) throw new Error(`Unknown OAuth provider: ${providerId}`)

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AegisTrust Guard</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>AegisTrust Guard</h1>
+      <p id="status" class="status">Checking status</p>
+      <label>
+        Assistant key
+        <input id="assistant-key" type="password" autocomplete="off" placeholder="aeg_agt_..." />
+      </label>
+      <label>
+        Sign-in key for Hard Stop (optional)
+        <input id="owner-key" type="password" autocomplete="off" placeholder="aeg_own_..." />
+      </label>
+      <label>
+        Server address
+        <input id="base-url" type="url" autocomplete="off" value="https://aegistrust.digital" readonly />
+      </label>
+      <div class="row">
+        <button id="connect" type="button">Connect</button>
+        <button id="test" type="button" class="secondary">Test connection</button>
+      </div>
+      <div class="row">
+        <button id="hard-stop" type="button" class="danger">Activate Hard Stop</button>
+        <button id="disconnect" type="button" class="secondary">Disconnect</button>
+      </div>
+      <p id="message" class="message" role="status"></p>
+      <p class="links">
+        <a id="console-link" href="https://aegistrust.digital/console" target="_blank" rel="noreferrer">Open Console</a>
+        <a id="ledger-link" href="https://aegistrust.digital/ledger" target="_blank" rel="noreferrer">Open History</a>
+      </p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

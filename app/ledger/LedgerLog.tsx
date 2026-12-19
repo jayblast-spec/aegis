@@ -6,19 +6,24 @@ import { RefreshCw } from 'lucide-react'
 import { AegisError, AegisOwner, type DecisionLogEntry } from '@/lib/aegisSDK'
 import { loadSandbox } from '../lib/sandboxStore'
 import { ServerLogPanel } from '../components/ServerLogPanel'
+import { useAudience } from '../components/AudienceToggle'
 
 /** Reads this browser's sandbox decision log back from the server. */
 export function LedgerLog() {
+  const { isDeveloper } = useAudience()
   const [rows, setRows] = useState<DecisionLogEntry[]>([])
   const [revoked, setRevoked] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const refresh = useCallback(async () => {
-    const s = loadSandbox()
-    if (!s) return
+    let ownerKey: string | null = null
+    try { ownerKey = window.localStorage.getItem('aegis.ownerKey') } catch { ownerKey = null }
+    const sandbox = loadSandbox()
+    const key = ownerKey && !ownerKey.startsWith('aeg_apr_') ? ownerKey : sandbox?.ownerKey
+    if (!key) return
     setLoading(true)
     try {
-      const owner = new AegisOwner(s.ownerKey)
+      const owner = new AegisOwner(key)
       const [log, agents] = await Promise.all([owner.decisions({ limit: 30 }), owner.listAgents()])
       setRows(log)
       setRevoked(agents.length > 0 && !agents.some(a => a.status === 'active'))
@@ -34,14 +39,27 @@ export function LedgerLog() {
     refresh()
   }, [refresh])
 
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('receipt')
+    if (!id || rows.length === 0) return
+    document.getElementById(`receipt-${id}`)?.scrollIntoView({ block: 'center' })
+  }, [rows])
+
   return (
     <ServerLogPanel
       rows={rows}
       revoked={revoked}
+      plain={!isDeveloper}
       empty={
-        <>
-          No entries yet. Run an action in the <Link href="/sandbox" className="link">sandbox</Link>.
-        </>
+        isDeveloper ? (
+          <>
+            No entries yet. Run an action in the <Link href="/sandbox" className="link">sandbox</Link>.
+          </>
+        ) : (
+          <>
+            Nothing here yet. Try a story in <Link href="/sandbox" className="link">Try it</Link>.
+          </>
+        )
       }
       action={
         <button type="button" onClick={refresh} disabled={loading} className="btn btn-secondary btn-sm" aria-label="Refresh decision log">

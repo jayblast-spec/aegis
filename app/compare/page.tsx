@@ -7,12 +7,12 @@ import { PageShell, PageIntro, Eyebrow } from '../components/PageShell'
 import { PlainWords, Faq } from '../components/Explain'
 
 export const metadata: Metadata = {
-  title: 'AegisTrust vs. AI Agent Authorization Platforms — Comparisons',
+  title: 'AegisTrust vs. AI Agent Authorization Platforms: Comparisons',
   description:
     'Honest, researched comparisons between AegisTrust, an independent rulebook and approval desk for AI agent actions, and adjacent agent identity and authorization platforms: Auth0 for AI Agents, Permit.io, Cerbos, Descope, and Oso.',
   alternates: { canonical: `${SITE_URL}/compare` },
   openGraph: {
-    title: 'AegisTrust vs. AI Agent Authorization Platforms — Comparisons',
+    title: 'AegisTrust vs. AI Agent Authorization Platforms: Comparisons',
     description:
       'Honest comparisons between AegisTrust and adjacent agent identity/authorization platforms: Auth0 for AI Agents, Permit.io, Cerbos, Descope, and Oso.',
     url: `${SITE_URL}/compare`,

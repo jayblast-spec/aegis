@@ -4,7 +4,7 @@
 
 ### A Portable Trust and Delegation Layer for AI Agents
 
-*Part of ArkNet: continuity infrastructure for institutions, communities, and critical systems — governed digital intelligence, protected knowledge, modular infrastructure, resilient operations, and long-horizon Earth → Maritime → Orbital systems. Proactive survival before catastrophe.*
+*Part of ArkNet: continuity infrastructure for institutions, communities, and critical systems: governed digital intelligence, protected knowledge, modular infrastructure, resilient operations, and long-horizon Earth → Maritime → Orbital systems. Proactive survival before catastrophe.*
 
 AegisTrust explores one premise: as AI agents gain the ability to read, decide, and act across a person's digital life, their authority should stay visible, bounded, portable, and revocable by the person they represent. Today a person sets limits once, and an authenticated enforcement API answers allowed, held for human approval, or blocked for every agent action, with one-click revoke and a durable decision log.
 
@@ -124,7 +124,7 @@ Set `AEGIS_IP_SALT` to a long random value in any deployment. It salts the hash 
 5. Signed action receipts with revocation and dispute paths
 6. A model-neutral SDK for agents, MCP servers, and services
 
-AegisTrust sits beside — not in place of — developer-facing authorization platforms. Its focus is the human-facing authority interface: making delegation understandable to the person whose life an agent acts within. Vendor names on the site are conceptual references, never claims of partnership or integration. App Store / Google Play links are marked "coming soon."
+AegisTrust sits beside: not in place of: developer-facing authorization platforms. Its focus is the human-facing authority interface: making delegation understandable to the person whose life an agent acts within. Vendor names on the site are conceptual references, never claims of partnership or integration. App Store / Google Play links are marked "coming soon."
 
 ## Live
 

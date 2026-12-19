@@ -207,7 +207,7 @@ export function ConnectClient() {
                 {newKey && (
                   <div className="mt-6 rounded-md border border-emerald-200 bg-brand-tint p-4 text-sm text-ink-2">
                     <p className="font-medium text-ink">Your account is ready.</p>
-                    <p className="mt-1">This browser keeps you signed in. Save your account key somewhere safe so you can sign in on another device.</p>
+                    <p className="mt-1">Save your account key somewhere safe so you can sign in on another device.</p>
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm mt-3"

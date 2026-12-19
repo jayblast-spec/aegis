@@ -6,7 +6,7 @@ import { PageShell, PageIntro } from '../components/PageShell'
 import { PlainWords, Faq } from '../components/Explain'
 
 export const metadata: Metadata = {
-  title: 'Neutrality — The trust protocol agents will need | AegisTrust',
+  title: 'Neutrality: The trust protocol agents will need | AegisTrust',
   description: 'Platforms build the intelligence; people keep the authority. Why the boundary over AI agents has to be neutral and portable.',
   alternates: { canonical: `${SITE_URL}/neutrality` },
 }

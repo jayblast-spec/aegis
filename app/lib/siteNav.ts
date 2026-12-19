@@ -1,6 +1,16 @@
 export type NavLink = { href: string; label: string }
 
-/** Primary navigation, shared by the desktop header, mobile menu and footer. */
+/** Everyday labels. Developer labels stay available behind For Developers. */
+export const EVERYONE_NAV: NavLink[] = [
+  { href: '/sandbox', label: 'Try it' },
+  { href: '/connect', label: 'Connect AI' },
+  { href: '/console', label: 'My rules' },
+  { href: '/ledger', label: 'History' },
+  { href: '/platform', label: 'How it works' },
+  { href: '/guides', label: 'Guides' },
+]
+
+/** Primary navigation for For Developers, shared by the header, mobile menu and footer. */
 export const NAV_LINKS: NavLink[] = [
   { href: '/platform', label: 'Platform' },
   { href: '/thesis', label: 'Thesis' },
@@ -8,6 +18,12 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/ledger', label: 'Action Ledger' },
   { href: '/neutrality', label: 'Neutrality' },
   { href: '/compare', label: 'Compare' },
+]
+
+export const DEVELOPER_EXTRA: NavLink[] = [
+  { href: '/connect', label: 'Connect AI' },
+  { href: '/console', label: 'Console' },
+  { href: '/test', label: 'Test' },
 ]
 
 /**

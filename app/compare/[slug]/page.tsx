@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { ArrowRight, Info } from 'lucide-react'
 import { comparisons, getComparison } from '@/lib/compare'
 import { SITE_URL } from '@/lib/site'
+import { jsonLd } from '@/lib/jsonLd'
 import { PageShell, PageIntro } from '../../components/PageShell'
 
 export function generateStaticParams() {
@@ -69,9 +70,9 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbJsonLd) }} />
       <PageShell>
         <PageIntro
           eyebrow={c.category}
@@ -132,10 +133,10 @@ export default async function ComparisonPage({ params }: { params: Promise<{ slu
             <h2 className={sectionTitle}>Pros &amp; cons</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
-                { title: 'AegisTrust — strengths', items: c.prosAegis, pro: true },
-                { title: 'AegisTrust — limits', items: c.consAegis, pro: false },
-                { title: `${c.name} — strengths`, items: c.prosOther, pro: true },
-                { title: `${c.name} — limits`, items: c.consOther, pro: false },
+                { title: 'AegisTrust: strengths', items: c.prosAegis, pro: true },
+                { title: 'AegisTrust: limits', items: c.consAegis, pro: false },
+                { title: `${c.name}: strengths`, items: c.prosOther, pro: true },
+                { title: `${c.name}: limits`, items: c.consOther, pro: false },
               ].map(block => (
                 <div key={block.title} className="card p-6">
                   <h3 className={`mb-3 text-sm font-semibold ${block.pro ? 'text-brand-text' : 'text-rose-700'}`}>{block.title}</h3>
