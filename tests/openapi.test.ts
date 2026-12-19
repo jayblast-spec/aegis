@@ -1,24 +1,20 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { GET } from '@/app/openapi.json/route'
+import { GATE_SCHEMA, gateSchemaText } from '@/app/lib/gateSchema'
 
-describe('openapi and mcp bridge', () => {
-  it('describes the real gate request and response', async () => {
-    const res = await GET()
-    expect(res.status).toBe(200)
-    const spec = await res.json()
-    expect(spec.openapi).toBe('3.1.0')
-    expect(spec.servers.map((s: { url: string }) => s.url)).toEqual(['https://aegistrust.digital'])
-    expect(JSON.stringify(spec)).not.toContain('vercel.app')
-    expect(JSON.stringify(spec)).not.toContain('preview.example')
-    const post = spec.paths['/api/v1/gate'].post
-    expect(post.security).toEqual([{ bearerAuth: [] }])
-    expect(post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/GateRequest')
-    expect(spec.components.schemas.GateRequest.required).toEqual(['action'])
-    expect(spec.components.schemas.GateResponse.properties.decision.enum).toEqual(['ALLOW', 'DENY', 'ESCALATE'])
-    expect(spec.components.schemas.GateResponse.required).toContain('receiptId')
-    expect(JSON.stringify(spec)).not.toContain('—')
+describe('gate schema and mcp bridge', () => {
+  it('keeps the schema off a public URL and points it at the canonical gate', () => {
+    expect(existsSync(join(process.cwd(), 'app/openapi.json/route.ts'))).toBe(false)
+    expect(existsSync(join(process.cwd(), 'public/openapi.json'))).toBe(false)
+    expect(GATE_SCHEMA.servers.map(server => server.url)).toEqual(['https://aegistrust.digital'])
+    expect(GATE_SCHEMA.paths['/api/v1/gate'].post.operationId).toBe('checkAction')
+    expect(gateSchemaText()).not.toContain('vercel.app')
+    expect(gateSchemaText()).not.toContain('—')
+    const connect = readFileSync(join(process.cwd(), 'app/connect/ConnectKit.tsx'), 'utf8')
+    expect(connect).toContain('Copy Schema')
+    expect(connect).not.toContain('/openapi.json')
+    expect(connect).not.toContain('vercel.app')
   })
 
   it('ships a bridge that reads AEGIS_BASE_URL and calls the gate', () => {

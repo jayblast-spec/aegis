@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { PageShell } from '../components/PageShell'
+import { gateSchemaText } from '../lib/gateSchema'
 
 const CANONICAL = 'https://aegistrust.digital'
 
@@ -15,6 +16,58 @@ function mcpConfig(tab: Tab, key: string) {
   if (tab === 'grok') return JSON.stringify({ mcpServers: { aegis: server } }, null, 2)
   return JSON.stringify({ mcpServers: { aegis: server } }, null, 2)
 }
+
+const friendly = [
+  {
+    title: 'ChatGPT',
+    steps: [
+      'Create a Custom GPT and add an Action.',
+      'Open Show technical setup, press Copy Schema, and paste the schema into the Action.',
+      'Choose API key, then Bearer, and paste your assistant key.',
+      'Tell the GPT to ask AegisTrust before it sends, pays, or shares anything.',
+    ],
+  },
+  {
+    title: 'Claude Desktop',
+    steps: [
+      'Download the helper file from Show technical setup.',
+      'Add AegisTrust as a tool in Claude Desktop.',
+      'Paste your assistant key when the tool asks for it.',
+    ],
+  },
+  {
+    title: 'Cursor',
+    steps: [
+      'Download the helper file from Show technical setup.',
+      'Add the AegisTrust tool in Cursor settings.',
+      'Paste your assistant key, then ask Cursor to check with AegisTrust before it acts.',
+    ],
+  },
+  {
+    title: 'Grok Bot',
+    steps: [
+      'Download the helper file from Show technical setup.',
+      'Add AegisTrust as a tool for Grok Bot.',
+      'Paste your assistant key, and only continue when the answer is ALLOW.',
+    ],
+  },
+  {
+    title: 'Zapier, Make, and n8n',
+    steps: [
+      'Add a web request before Send Email, Post to Slack, or Pay Invoice.',
+      'Use the address and key from Show technical setup.',
+      'Continue only when the answer is ALLOW. If it says ESCALATE, wait for your OK in My rules.',
+    ],
+  },
+  {
+    title: 'Gemini',
+    steps: [
+      'Add a tool or webhook that runs before the real action.',
+      'Use the address and key from Show technical setup.',
+      'If Gemini cannot call out, AegisTrust is not in the path.',
+    ],
+  },
+]
 
 export function ConnectKit() {
   const [key, setKey] = useState('')
@@ -33,7 +86,6 @@ export function ConnectKit() {
     }
   }, [])
 
-  const specUrl = `${CANONICAL}/openapi.json`
   const gateUrl = `${CANONICAL}/api/v1/gate`
   const shownKey = key.trim() || 'aeg_agt_your_assistant_key'
   const webhook = useMemo(() => JSON.stringify({
@@ -74,6 +126,38 @@ export function ConnectKit() {
     }
   }
 
+  const technical = (
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <h3 className="font-semibold text-ink">ChatGPT schema</h3>
+        <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('schema', gateSchemaText())}>
+          {copied === 'schema' ? 'Copied' : 'Copy Schema'}
+        </button>
+      </div>
+      <div className="space-y-3">
+        <h3 className="font-semibold text-ink">Claude Desktop, Cursor, and Grok Bot</h3>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <a href="/downloads/aegis-mcp-bridge.mjs" download className="btn btn-primary min-h-11">Download helper file</a>
+          <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('bridge', `${CANONICAL}/downloads/aegis-mcp-bridge.mjs`)}>{copied === 'bridge' ? 'Copied' : 'Copy download URL'}</button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {([['claude', 'Claude Desktop'], ['cursor', 'Cursor'], ['grok', 'Grok Bot']] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} className={`btn min-h-11 ${tab === id ? 'btn-primary' : 'btn-secondary'}`}>{label}</button>
+          ))}
+        </div>
+        <pre className="code-block overflow-x-auto p-4 text-micro"><code>{mcpConfig(tab, shownKey)}</code></pre>
+        <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('mcp', mcpConfig(tab, shownKey))}>{copied === 'mcp' ? 'Copied' : 'Copy MCP config'}</button>
+      </div>
+      <div className="space-y-3">
+        <h3 className="font-semibold text-ink">Zapier, Make, n8n, and Gemini</h3>
+        <p className="text-sm text-ink-2">POST {gateUrl}</p>
+        <p className="text-sm text-ink-2">Header: Authorization: Bearer {shownKey}</p>
+        <pre className="code-block overflow-x-auto p-4 text-micro"><code>{webhook}</code></pre>
+        <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('hook', `POST ${gateUrl}\nAuthorization: Bearer ${shownKey}\nContent-Type: application/json\n\n${webhook}`)}>{copied === 'hook' ? 'Copied' : 'Copy webhook template'}</button>
+      </div>
+    </div>
+  )
+
   return (
     <PageShell>
       <section className="border-b border-hairline">
@@ -109,76 +193,35 @@ export function ConnectKit() {
               <Link href={`/ledger?receipt=${encodeURIComponent(result.receiptId)}`} className="link">View this receipt in History</Link>
             </div>
           )}
-          <p className="text-sm text-ink-mute">The test asks to do <code>connection_test</code> under the <code>read</code> job. If that job is not allowed yet, a DENY can still mean the connection works and the rule said no. Turn on Emergency Hard Stop in My rules, test again, and the answer should be DENY.</p>
         </div>
       </section>
 
       <section className="border-b border-hairline">
-        <div className="container-page space-y-4 py-12">
-          <h2 className="text-heading-lg text-ink">ChatGPT Custom GPT Action</h2>
-          <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
-            <li>Open the GPT editor and add an Action.</li>
-            <li>Import the spec from the URL below.</li>
-            <li>Set authentication to API key, Bearer, and paste the assistant key.</li>
-            <li>Tell the GPT to call checkAction before it sends, pays, or shares anything.</li>
-          </ol>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <code className="code-block flex-1 break-all p-3 text-micro">{specUrl}</code>
-            <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('spec', specUrl)}>{copied === 'spec' ? 'Copied' : 'Copy Spec URL'}</button>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-b border-hairline">
-        <div className="container-page space-y-4 py-12">
-          <h2 className="text-heading-lg text-ink">Claude Desktop, Cursor, and Grok Bot</h2>
-          <p className="text-sm leading-relaxed text-ink-2">Download the bridge, put it somewhere permanent, and point the MCP client at that file. Set AEGIS_BASE_URL to this site while you test a preview.</p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <a href="/downloads/aegis-mcp-bridge.mjs" download className="btn btn-primary min-h-11">Download aegis-mcp-bridge.mjs</a>
-            <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('bridge', `${CANONICAL}/downloads/aegis-mcp-bridge.mjs`)}>{copied === 'bridge' ? 'Copied' : 'Copy download URL'}</button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {([['claude', 'Claude Desktop'], ['cursor', 'Cursor'], ['grok', 'Grok Bot']] as const).map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} className={`btn min-h-11 ${tab === id ? 'btn-primary' : 'btn-secondary'}`}>{label}</button>
+        <div className="container-page py-12">
+          <h2 className="text-heading-lg text-ink">Pick your assistant</h2>
+          <ul className="mt-6 grid gap-4 md:grid-cols-2">
+            {friendly.map(card => (
+              <li key={card.title} className="card p-5">
+                <h3 className="font-semibold text-ink">{card.title}</h3>
+                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
+                  {card.steps.map(step => <li key={step}>{step}</li>)}
+                </ol>
+              </li>
             ))}
-          </div>
-          <pre className="code-block overflow-x-auto p-4 text-micro"><code>{mcpConfig(tab, shownKey)}</code></pre>
-          <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('mcp', mcpConfig(tab, shownKey))}>{copied === 'mcp' ? 'Copied' : 'Copy MCP config'}</button>
-        </div>
-      </section>
-
-      <section className="border-b border-hairline">
-        <div className="container-page space-y-6 py-12">
-          <h2 className="text-heading-lg text-ink">Zapier, Make, and n8n</h2>
-          <p className="text-sm leading-relaxed text-ink-2">Put this HTTP step in front of Send Email, Post to Slack, or Pay Invoice. Continue only when the decision is ALLOW.</p>
-          {[
-            ['Gmail or email', 'send_email', 'email'],
-            ['Slack', 'post_slack', 'slack'],
-            ['Calendar', 'create_event', 'calendar'],
-            ['Stripe or a payment', 'pay_invoice', 'payments'],
-          ].map(([title, action, scope]) => (
-            <article key={title} className="card space-y-2 p-4">
-              <h3 className="font-semibold text-ink">{title}</h3>
-              <p className="text-sm text-ink-2">POST {gateUrl}</p>
-              <p className="text-sm text-ink-2">Header: Authorization: Bearer {shownKey}</p>
-              <pre className="code-block overflow-x-auto p-3 text-micro"><code>{JSON.stringify({ action, cost: 0, scopes: [scope] }, null, 2)}</code></pre>
-              <p className="text-sm text-ink-2">Filter: continue only if decision equals ALLOW. ESCALATE waits for you in My rules. DENY stops the automation.</p>
-            </article>
-          ))}
+          </ul>
         </div>
       </section>
 
       <section>
-        <div className="container-page space-y-4 py-12">
-          <h2 className="text-heading-lg text-ink">Gemini and any webhook-capable AI</h2>
-          <p className="text-sm leading-relaxed text-ink-2">Add a tool or webhook that runs before the real action. If the tool cannot call out, AegisTrust is not in the path.</p>
-          <pre className="code-block overflow-x-auto p-4 text-micro"><code>{`POST ${gateUrl}
-Authorization: Bearer ${shownKey}
-Content-Type: application/json
-
-${webhook}`}</code></pre>
-          <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('hook', `POST ${gateUrl}\nAuthorization: Bearer ${shownKey}\nContent-Type: application/json\n\n${webhook}`)}>{copied === 'hook' ? 'Copied' : 'Copy webhook template'}</button>
-          <p className="text-sm text-ink-mute">The gate needs the assistant key, not the sign-in key.</p>
+        <div className="container-page py-12">
+          <div className="for-developers space-y-4">
+            <h2 className="text-heading-lg text-ink">Technical setup</h2>
+            {technical}
+          </div>
+          <details className="for-everyone card p-5">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">Show technical setup</summary>
+            <div className="mt-4">{technical}</div>
+          </details>
         </div>
       </section>
     </PageShell>
