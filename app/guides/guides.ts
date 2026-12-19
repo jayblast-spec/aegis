@@ -115,7 +115,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'The honest limit',
         paragraphs: [
-          'AegisTrust sees the action a connected app sends. It does not read your inbox on its own, and it does not intercept ChatGPT, Claude, Gemini, or Grok unless that product calls AegisTrust. The vendor cannot be the referee for a hidden instruction inside its own loop. A scam can still fool a person who clicks yes. The hold exists so a person gets that chance. Connect the assistant from the Connect AI page if it can call out before it acts.',
+          'AegisTrust sees the action a connected app sends. The browser helper can check a prompt in ChatGPT, Claude, Gemini, or Grok before it is sent. AegisTrust still cannot log into those chat accounts, and it does not read your inbox on its own. The vendor cannot be the referee for a hidden instruction inside its own loop. A scam can still fool a person who clicks yes. The hold exists so a person gets that chance. Connect from the Connect AI page.',
           'The practice story uses a sample assistant. It tries to send a customer list to an unknown site. With the everyday rules, that request is stopped. Nothing is sent.',
         ],
       },

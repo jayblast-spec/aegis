@@ -17,6 +17,7 @@ const SCOPE_RE = /^[A-Za-z0-9_.:-]{1,64}$/
 const RESERVED = new Set(['__proto__', 'constructor', 'prototype'])
 
 export const SUGGESTED_ACTION_TYPES: { id: string; label: string }[] = [
+  { id: 'chat', label: 'Chat' },
   { id: 'email', label: 'Email' },
   { id: 'payments', label: 'Payments' },
   { id: 'files', label: 'Files' },

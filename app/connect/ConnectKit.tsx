@@ -17,12 +17,12 @@ function mcpConfig(tab: Tab, key: string) {
   return JSON.stringify({ mcpServers: { aegis: server } }, null, 2)
 }
 
-const friendly = [
+const developerGuides = [
   {
     title: 'ChatGPT',
     steps: [
       'Create a Custom GPT and add an Action.',
-      'Open Show technical setup, press Copy Schema, and paste the schema into the Action.',
+      'Press Copy Schema below and paste the schema into the Action.',
       'Choose API key, then Bearer, and paste your assistant key.',
       'Tell the GPT to ask AegisTrust before it sends, pays, or shares anything.',
     ],
@@ -30,7 +30,7 @@ const friendly = [
   {
     title: 'Claude Desktop',
     steps: [
-      'Download the helper file from Show technical setup.',
+      'Download the helper file below.',
       'Add AegisTrust as a tool in Claude Desktop.',
       'Paste your assistant key when the tool asks for it.',
     ],
@@ -38,7 +38,7 @@ const friendly = [
   {
     title: 'Cursor',
     steps: [
-      'Download the helper file from Show technical setup.',
+      'Download the helper file below.',
       'Add the AegisTrust tool in Cursor settings.',
       'Paste your assistant key, then ask Cursor to check with AegisTrust before it acts.',
     ],
@@ -46,7 +46,7 @@ const friendly = [
   {
     title: 'Grok Bot',
     steps: [
-      'Download the helper file from Show technical setup.',
+      'Download the helper file below.',
       'Add AegisTrust as a tool for Grok Bot.',
       'Paste your assistant key, and only continue when the answer is ALLOW.',
     ],
@@ -55,7 +55,7 @@ const friendly = [
     title: 'Zapier, Make, and n8n',
     steps: [
       'Add a web request before Send Email, Post to Slack, or Pay Invoice.',
-      'Use the address and key from Show technical setup.',
+      'Use the address and key from the technical setup below.',
       'Continue only when the answer is ALLOW. If it says ESCALATE, wait for your OK in My rules.',
     ],
   },
@@ -63,7 +63,7 @@ const friendly = [
     title: 'Gemini',
     steps: [
       'Add a tool or webhook that runs before the real action.',
-      'Use the address and key from Show technical setup.',
+      'Use the address and key from the technical setup below.',
       'If Gemini cannot call out, AegisTrust is not in the path.',
     ],
   },
@@ -163,13 +163,58 @@ export function ConnectKit() {
       <section className="border-b border-hairline">
         <div className="container-page py-12 md:py-16">
           <span className="eyebrow">Connect AI</span>
-          <h1 className="mt-5 max-w-3xl text-display-lg text-ink md:text-display-xl">Connect an assistant in about 2 minutes.</h1>
-          <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
-            AegisTrust does not watch ChatGPT, Claude, Gemini, or Grok on its own. It answers only when that assistant, or an automation you set up, calls the gate before it acts. Create an assistant key in My rules, then paste it here.
-          </p>
+          <div className="for-everyone">
+            <h1 className="mt-5 max-w-3xl text-display-lg text-ink md:text-display-xl">Protect the chats you already use.</h1>
+            <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
+              Download the browser helper, or pin Emergency Hard Stop to your phone. Create an assistant key in My rules first.
+            </p>
+          </div>
+          <div className="for-developers">
+            <h1 className="mt-5 max-w-3xl text-display-lg text-ink md:text-display-xl">Connect an assistant in about 2 minutes.</h1>
+            <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
+              AegisTrust answers when a connected assistant, the browser helper, or an automation calls the gate. Create an assistant key in My rules, then paste it here.
+            </p>
+          </div>
           <p className="mt-4">
             <Link href="/console" className="link">Open My rules to create an assistant key</Link>
           </p>
+        </div>
+      </section>
+
+      <section className="for-everyone border-b border-hairline" data-connect="everyday">
+        <div className="container-page grid max-w-3xl gap-4 py-12">
+          <article className="card space-y-4 p-5 sm:p-6">
+            <h2 className="text-heading-lg text-ink">One-Click Browser Protection for Chrome, Edge, Brave & Arc</h2>
+            <p className="text-sm leading-relaxed text-ink-2">
+              Checks ChatGPT, Claude, Gemini, and Grok in your browser before a prompt is sent.
+            </p>
+            <a href="/downloads/aegis-chrome-extension.zip" download className="btn btn-primary btn-lg min-h-12 w-full">
+              Download for Chrome, Edge, Brave & Arc
+            </a>
+            <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
+              <li>Download and unzip the file.</li>
+              <li>Open your browser extensions page, turn on Developer mode, and load the unzipped folder.</li>
+              <li>Click the AegisTrust Guard icon and paste your assistant key once. In My rules, add Chat and choose Allow, or Ask me first.</li>
+            </ol>
+            <p className="text-sm leading-relaxed text-ink-mute">
+              Works on Chrome, Microsoft Edge, Brave, Arc, Opera, and Vivaldi. Safari users on iPhone, iPad, or Mac can use the Phone Kill Switch card right below.
+            </p>
+            <p className="text-sm leading-relaxed text-ink-mute">
+              This connects in your browser because AI companies do not let an outside website log into your personal chat accounts.
+            </p>
+          </article>
+
+          <article className="card space-y-4 p-5 sm:p-6">
+            <h2 className="text-heading-lg text-ink">Phone Kill Switch (Works on Vacation)</h2>
+            <p className="text-sm leading-relaxed text-ink-2">
+              Add My rules to your home screen, then tap Emergency Hard Stop from anywhere.
+            </p>
+            <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
+              <li>On your phone, open https://aegistrust.digital/console and sign in.</li>
+              <li>iPhone or iPad: tap Share, then Add to Home Screen. Android: open the browser menu, then Install app or Add to Home screen.</li>
+            </ol>
+            <Link href="/console" className="btn btn-secondary min-h-12 w-full">Open My rules</Link>
+          </article>
         </div>
       </section>
 
@@ -182,7 +227,7 @@ export function ConnectKit() {
               {showKey ? 'Hide' : 'Show'}
             </button>
           </div>
-          <p className="text-sm text-ink-mute">Paste your key to test live or fill the snippets below. Cleared when you leave this page.</p>
+          <p className="text-sm text-ink-mute">Paste your key to test live. Cleared when you leave this page.</p>
           <button type="button" onClick={testLive} disabled={busy} className="btn btn-primary btn-lg min-h-11 w-full sm:w-auto">Test My Connection Live</button>
           {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
           {result && (
@@ -196,32 +241,25 @@ export function ConnectKit() {
         </div>
       </section>
 
-      <section className="border-b border-hairline">
-        <div className="container-page py-12">
-          <h2 className="text-heading-lg text-ink">Pick your assistant</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-2">
-            {friendly.map(card => (
-              <li key={card.title} className="card p-5">
-                <h3 className="font-semibold text-ink">{card.title}</h3>
-                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
-                  {card.steps.map(step => <li key={step}>{step}</li>)}
-                </ol>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section>
-        <div className="container-page py-12">
-          <div className="for-developers space-y-4">
+      <section className="for-developers" data-connect="developers">
+        <div className="container-page space-y-8 py-12">
+          <div>
+            <h2 className="text-heading-lg text-ink">Manual assistant setup</h2>
+            <ul className="mt-6 grid gap-4 md:grid-cols-2">
+              {developerGuides.map(card => (
+                <li key={card.title} className="card p-5">
+                  <h3 className="font-semibold text-ink">{card.title}</h3>
+                  <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-2">
+                    {card.steps.map(step => <li key={step}>{step}</li>)}
+                  </ol>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-4">
             <h2 className="text-heading-lg text-ink">Technical setup</h2>
             {technical}
           </div>
-          <details className="for-everyone card p-5">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">Show technical setup</summary>
-            <div className="mt-4">{technical}</div>
-          </details>
         </div>
       </section>
     </PageShell>

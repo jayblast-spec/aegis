@@ -5,7 +5,7 @@ import { ConnectKit } from './ConnectKit'
 
 export const metadata: Metadata = {
   title: 'Connect AI: ChatGPT, Claude, Gemini, Grok, and automations | AegisTrust',
-  description: 'Connect an assistant or automation to AegisTrust in about 2 minutes. AegisTrust answers only when the assistant calls the gate. It does not intercept chats on its own.',
+  description: 'Protect ChatGPT, Claude, Gemini, and Grok with the browser helper, or pin Emergency Hard Stop to your phone. Developer setup stays in For Developers mode.',
   alternates: { canonical: `${SITE_URL}/connect` },
 }
 

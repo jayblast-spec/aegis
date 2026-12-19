@@ -13,6 +13,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'AegisTrust: you decide what AI is allowed to do',
   description: 'Set simple rules for AI assistants that connect to AegisTrust. Each action is allowed, held for your OK, or stopped. AegisTrust does not control ChatGPT or Gemini on its own.',
+  appleWebApp: {
+    capable: true,
+    title: 'AegisTrust',
+    statusBarStyle: 'default',
+  },
+  icons: {
+    apple: '/icons/icon-192.png',
+  },
 }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' }
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
