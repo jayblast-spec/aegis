@@ -6,11 +6,12 @@ import { PageShell } from '../components/PageShell'
 
 const AGENT_KEY = 'aegis.agentKey'
 const OWNER_KEY = 'aegis.ownerKey'
+const CANONICAL = 'https://aegistrust.digital'
 
 type Tab = 'claude' | 'cursor' | 'grok'
 
-function mcpConfig(tab: Tab, key: string, base: string) {
-  const env = { AEGIS_API_KEY: key || 'aeg_agt_your_assistant_key', AEGIS_BASE_URL: base }
+function mcpConfig(tab: Tab, key: string) {
+  const env = { AEGIS_API_KEY: key || 'aeg_agt_your_assistant_key', AEGIS_BASE_URL: CANONICAL }
   const server = { command: 'node', args: ['/absolute/path/to/aegis-mcp-bridge.mjs'], env }
   if (tab === 'cursor') return JSON.stringify({ mcpServers: { aegis: server } }, null, 2)
   if (tab === 'grok') return JSON.stringify({ mcpServers: { aegis: server } }, null, 2)
@@ -24,10 +25,7 @@ export function ConnectKit() {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ decision: string; reason: string; receiptId: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [origin, setOrigin] = useState('https://aegistrust.digital')
-
   useEffect(() => {
-    setOrigin(window.location.origin)
     try {
       const stored = window.localStorage.getItem(AGENT_KEY)
       if (stored) setKey(stored)
@@ -36,8 +34,8 @@ export function ConnectKit() {
     }
   }, [])
 
-  const specUrl = `${origin}/openapi.json`
-  const gateUrl = `${origin}/api/v1/gate`
+  const specUrl = `${CANONICAL}/openapi.json`
+  const gateUrl = `${CANONICAL}/api/v1/gate`
   const shownKey = key.trim() || 'aeg_agt_your_assistant_key'
   const webhook = useMemo(() => JSON.stringify({
     action: 'send_email',
@@ -134,15 +132,15 @@ export function ConnectKit() {
           <p className="text-sm leading-relaxed text-ink-2">Download the bridge, put it somewhere permanent, and point the MCP client at that file. Set AEGIS_BASE_URL to this site while you test a preview.</p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <a href="/downloads/aegis-mcp-bridge.mjs" download className="btn btn-primary min-h-11">Download aegis-mcp-bridge.mjs</a>
-            <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('bridge', `${origin}/downloads/aegis-mcp-bridge.mjs`)}>{copied === 'bridge' ? 'Copied' : 'Copy download URL'}</button>
+            <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('bridge', `${CANONICAL}/downloads/aegis-mcp-bridge.mjs`)}>{copied === 'bridge' ? 'Copied' : 'Copy download URL'}</button>
           </div>
           <div className="flex flex-wrap gap-2">
             {([['claude', 'Claude Desktop'], ['cursor', 'Cursor'], ['grok', 'Grok Bot']] as const).map(([id, label]) => (
               <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} className={`btn min-h-11 ${tab === id ? 'btn-primary' : 'btn-secondary'}`}>{label}</button>
             ))}
           </div>
-          <pre className="code-block overflow-x-auto p-4 text-micro"><code>{mcpConfig(tab, shownKey, origin)}</code></pre>
-          <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('mcp', mcpConfig(tab, shownKey, origin))}>{copied === 'mcp' ? 'Copied' : 'Copy MCP config'}</button>
+          <pre className="code-block overflow-x-auto p-4 text-micro"><code>{mcpConfig(tab, shownKey)}</code></pre>
+          <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('mcp', mcpConfig(tab, shownKey))}>{copied === 'mcp' ? 'Copied' : 'Copy MCP config'}</button>
         </div>
       </section>
 

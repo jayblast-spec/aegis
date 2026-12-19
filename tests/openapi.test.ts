@@ -5,11 +5,13 @@ import { GET } from '@/app/openapi.json/route'
 
 describe('openapi and mcp bridge', () => {
   it('describes the real gate request and response', async () => {
-    const res = await GET(new Request('https://preview.example/openapi.json'))
+    const res = await GET()
     expect(res.status).toBe(200)
     const spec = await res.json()
     expect(spec.openapi).toBe('3.1.0')
-    expect(spec.servers.map((s: { url: string }) => s.url)).toEqual(['https://preview.example', 'https://aegistrust.digital'])
+    expect(spec.servers.map((s: { url: string }) => s.url)).toEqual(['https://aegistrust.digital'])
+    expect(JSON.stringify(spec)).not.toContain('vercel.app')
+    expect(JSON.stringify(spec)).not.toContain('preview.example')
     const post = spec.paths['/api/v1/gate'].post
     expect(post.security).toEqual([{ bearerAuth: [] }])
     expect(post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/GateRequest')

@@ -3,8 +3,7 @@ import { NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
 
 /** OpenAPI 3.1 description of the live gate, for a ChatGPT Custom GPT Action. */
-export async function GET(req: Request) {
-  const origin = new URL(req.url).origin
+export async function GET() {
   const spec = {
     openapi: '3.1.0',
     info: {
@@ -12,7 +11,7 @@ export async function GET(req: Request) {
       version: '1.0.0',
       description: 'Ask AegisTrust before an action. ALLOW means go ahead, ESCALATE means wait for the human, DENY means stop. This only covers assistants that call this endpoint. It does not intercept ChatGPT, Claude, Gemini, or Grok unless that assistant is connected.',
     },
-    servers: [{ url: origin }, { url: 'https://aegistrust.digital' }],
+    servers: [{ url: 'https://aegistrust.digital' }],
     paths: {
       '/api/v1/gate': {
         post: {
