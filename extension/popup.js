@@ -25,26 +25,17 @@ function setMessage(text) {
   messageEl.textContent = text || ''
 }
 
-function applyLinks(baseUrl) {
-  const base = baseUrl || 'https://aegistrust.digital'
-  consoleLink.href = `${base}/console`
-  ledgerLink.href = `${base}/ledger`
-}
-
-async function ensureHostPermission(baseUrl) {
-  const origin = new URL(baseUrl).origin + '/*'
-  if (origin.startsWith('https://aegistrust.digital/')) return true
-  const granted = await chrome.permissions.contains({ origins: [origin] })
-  if (granted) return true
-  return chrome.permissions.request({ origins: [origin] })
+function applyLinks() {
+  consoleLink.href = 'https://aegistrust.digital/console'
+  ledgerLink.href = 'https://aegistrust.digital/ledger'
 }
 
 async function refresh() {
   const settings = await send({ type: 'readSettings' })
   assistantEl.value = settings.assistantKey || ''
   ownerEl.value = settings.ownerKey || ''
-  baseEl.value = settings.baseUrl || 'https://aegistrust.digital'
-  applyLinks(settings.baseUrl)
+  baseEl.value = 'https://aegistrust.digital'
+  applyLinks()
   const status = await send({ type: 'getStatus' })
   if (!settings.connected) {
     statusEl.textContent = 'Not connected'
@@ -66,17 +57,11 @@ async function refresh() {
 document.getElementById('connect').addEventListener('click', async () => {
   setMessage('')
   try {
-    const baseUrl = (baseEl.value || 'https://aegistrust.digital').trim()
-    const allowed = await ensureHostPermission(baseUrl)
-    if (!allowed) {
-      setMessage('Chrome needs permission to reach that server address.')
-      return
-    }
     const saved = await send({
       type: 'saveSettings',
       assistantKey: assistantEl.value,
       ownerKey: ownerEl.value,
-      baseUrl,
+      baseUrl: 'https://aegistrust.digital',
     })
     if (saved.error) {
       setMessage(saved.error)
@@ -101,10 +86,9 @@ document.getElementById('test').addEventListener('click', async () => {
 })
 
 hardStopBtn.addEventListener('click', async () => {
-  const settings = await send({ type: 'readSettings' })
   const status = await send({ type: 'getStatus' })
   if (!status.supported) {
-    chrome.tabs.create({ url: `${settings.baseUrl || 'https://aegistrust.digital'}/console` })
+    chrome.tabs.create({ url: 'https://aegistrust.digital/console' })
     return
   }
   const result = await send({ type: 'setHardStop', active: !hardStopActive })

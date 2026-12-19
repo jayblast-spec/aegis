@@ -69,69 +69,83 @@
 
   function clearUi() {
     const root = document.getElementById(HOST_ID)
-    if (root && root.shadowRoot) root.shadowRoot.innerHTML = ''
+    if (root && root.shadowRoot) root.shadowRoot.replaceChildren()
   }
 
-  function ledgerUrl(baseUrl, receiptId) {
-    const base = baseUrl || 'https://aegistrust.digital'
-    return receiptId ? `${base}/ledger?receipt=${encodeURIComponent(receiptId)}` : `${base}/ledger`
+  function text(tag, value, attrs) {
+    const node = document.createElement(tag)
+    node.textContent = value
+    if (attrs) {
+      for (const [key, attr] of Object.entries(attrs)) node.setAttribute(key, attr)
+    }
+    return node
+  }
+
+  function historyLink(receiptId) {
+    const link = document.createElement('a')
+    const id = typeof receiptId === 'string' ? receiptId.slice(0, 80) : ''
+    link.href = id ? `https://aegistrust.digital/ledger?receipt=${encodeURIComponent(id)}` : 'https://aegistrust.digital/ledger'
+    link.target = '_blank'
+    link.rel = 'noreferrer'
+    link.textContent = 'Open History'
+    return link
+  }
+
+  function mount(css, node) {
+    const shadow = host()
+    const style = document.createElement('style')
+    style.textContent = css
+    shadow.replaceChildren(style, node)
+    return shadow
   }
 
   function showDeny(result) {
-    const shadow = host()
-    shadow.innerHTML = `
-      <style>
-        .wrap { position: fixed; inset: 16px 16px auto 16px; z-index: 2147483646; font: 15px/1.45 system-ui, sans-serif; }
-        .card { background: #fff1f2; color: #171717; border: 1px solid #fda4af; border-radius: 10px; padding: 16px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
-        h2 { margin: 0 0 8px; font-size: 18px; }
-        p { margin: 0 0 8px; }
-        a { color: #9f1239; }
-        button { margin-top: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: #171717; color: #fff; cursor: pointer; }
-      </style>
-      <div class="wrap" role="alertdialog" aria-labelledby="aegis-stop-title">
-        <div class="card">
-          <h2 id="aegis-stop-title">AegisTrust Hard Stop</h2>
-          <p>${escapeHtml(result.reason || 'This prompt was stopped.')}</p>
-          <p>Receipt ${escapeHtml(result.receiptId || 'not issued')}</p>
-          <p><a href="${ledgerUrl(result.baseUrl, result.receiptId)}" target="_blank" rel="noreferrer">Open History</a></p>
-          <button type="button" data-close>Close</button>
-        </div>
-      </div>`
-    shadow.querySelector('[data-close]').addEventListener('click', clearUi)
+    const card = document.createElement('div')
+    card.className = 'card'
+    const title = text('h2', 'AegisTrust Hard Stop', { id: 'aegis-stop-title' })
+    const reason = text('p', result.reason || 'This prompt was stopped.')
+    const receipt = text('p', `Receipt ${result.receiptId || 'not issued'}`)
+    const history = document.createElement('p')
+    history.append(historyLink(result.receiptId))
+    const close = text('button', 'Close', { type: 'button' })
+    close.addEventListener('click', clearUi)
+    card.append(title, reason, receipt, history, close)
+    const wrap = document.createElement('div')
+    wrap.className = 'wrap'
+    wrap.setAttribute('role', 'alertdialog')
+    wrap.setAttribute('aria-labelledby', 'aegis-stop-title')
+    wrap.append(card)
+    mount(
+      '.wrap{position:fixed;inset:16px 16px auto 16px;z-index:2147483646;font:15px/1.45 system-ui,sans-serif}.card{background:#fff1f2;color:#171717;border:1px solid #fda4af;border-radius:10px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.12)}h2{margin:0 0 8px;font-size:18px}p{margin:0 0 8px}a{color:#9f1239}button{margin-top:8px;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:#171717;color:#fff;cursor:pointer}',
+      wrap,
+    )
   }
 
   function showEscalate(result, onAllow, onBlock) {
-    const shadow = host()
-    shadow.innerHTML = `
-      <style>
-        .bar { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 2147483646; font: 15px/1.45 system-ui, sans-serif; }
-        .card { background: #fff; color: #171717; border: 1px solid #dfdfdf; border-radius: 10px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.14); }
-        p { margin: 0 0 10px; }
-        .row { display: flex; gap: 8px; flex-wrap: wrap; }
-        button { min-height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid #dfdfdf; cursor: pointer; font: inherit; }
-        .allow { background: #3ecf8e; border-color: #3ecf8e; }
-        .block { background: #fff; }
-      </style>
-      <div class="bar" role="dialog" aria-label="AegisTrust needs your OK">
-        <div class="card">
-          <p><strong>Ask me first.</strong> ${escapeHtml(result.reason || 'AegisTrust is holding this prompt.')}</p>
-          <p>Receipt ${escapeHtml(result.receiptId || 'not issued')}</p>
-          <div class="row">
-            <button type="button" class="allow" data-allow>Allow Once</button>
-            <button type="button" class="block" data-block>Block</button>
-          </div>
-        </div>
-      </div>`
-    shadow.querySelector('[data-allow]').addEventListener('click', onAllow)
-    shadow.querySelector('[data-block]').addEventListener('click', onBlock)
-  }
-
-  function escapeHtml(value) {
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
+    const card = document.createElement('div')
+    card.className = 'card'
+    const lead = document.createElement('p')
+    const strong = document.createElement('strong')
+    strong.textContent = 'Ask me first. '
+    lead.append(strong, document.createTextNode(result.reason || 'AegisTrust is holding this prompt.'))
+    const receipt = text('p', `Receipt ${result.receiptId || 'not issued'}`)
+    const row = document.createElement('div')
+    row.className = 'row'
+    const allow = text('button', 'Allow Once', { type: 'button', class: 'allow' })
+    const block = text('button', 'Block', { type: 'button', class: 'block' })
+    allow.addEventListener('click', onAllow)
+    block.addEventListener('click', onBlock)
+    row.append(allow, block)
+    card.append(lead, receipt, row)
+    const bar = document.createElement('div')
+    bar.className = 'bar'
+    bar.setAttribute('role', 'dialog')
+    bar.setAttribute('aria-label', 'AegisTrust needs your OK')
+    bar.append(card)
+    mount(
+      '.bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483646;font:15px/1.45 system-ui,sans-serif}.card{background:#fff;color:#171717;border:1px solid #dfdfdf;border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.14)}p{margin:0 0 10px}.row{display:flex;gap:8px;flex-wrap:wrap}button{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid #dfdfdf;cursor:pointer;font:inherit}.allow{background:#3ecf8e;border-color:#3ecf8e}.block{background:#fff}',
+      bar,
+    )
   }
 
   function sendMessage(payload) {

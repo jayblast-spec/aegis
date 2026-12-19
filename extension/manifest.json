@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "description": "Checks ChatGPT, Claude, Gemini, and Grok prompts against your AegisTrust rules before they are sent.",
   "permissions": ["storage"],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "host_permissions": [
     "https://aegistrust.digital/*",
     "https://chatgpt.com/*",

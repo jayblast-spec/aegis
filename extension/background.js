@@ -2,18 +2,13 @@ const DEFAULT_BASE = 'https://aegistrust.digital'
 const STORE_KEYS = ['assistantKey', 'ownerKey', 'baseUrl']
 
 function cleanBase(value) {
-  const raw = String(value || '').trim() || DEFAULT_BASE
-  let url
   try {
-    url = new URL(raw)
+    const url = new URL(String(value || '').trim() || DEFAULT_BASE)
+    if (url.origin === DEFAULT_BASE) return url.origin
   } catch {
-    throw new Error('Enter a full server address, such as https://aegistrust.digital')
+    /* stored or typed addresses outside the public site are ignored */
   }
-  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
-    throw new Error('The server address must use https.')
-  }
-  return url.origin
+  return DEFAULT_BASE
 }
 
 async function readSettings() {
@@ -195,7 +190,17 @@ async function setHardStop(active) {
 async function saveSettings(message) {
   const assistantKey = String(message.assistantKey || '').trim()
   const ownerKey = String(message.ownerKey || '').trim()
-  const baseUrl = cleanBase(message.baseUrl || DEFAULT_BASE)
+  const requested = String(message.baseUrl || '').trim() || DEFAULT_BASE
+  let requestedOrigin = ''
+  try {
+    requestedOrigin = new URL(requested).origin
+  } catch {
+    requestedOrigin = ''
+  }
+  if (requestedOrigin !== DEFAULT_BASE) {
+    throw new Error('AegisTrust Guard only connects to https://aegistrust.digital')
+  }
+  const baseUrl = DEFAULT_BASE
   if (assistantKey && !assistantKey.startsWith('aeg_agt_')) {
     throw new Error('The assistant key starts with aeg_agt_.')
   }

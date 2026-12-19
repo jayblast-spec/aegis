@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SITE_URL } from '@/lib/site'
+import { jsonLd } from '@/lib/jsonLd'
 import { PageShell, PageIntro } from '../../components/PageShell'
 import { GUIDES, getGuide } from '../guides'
 
@@ -31,7 +32,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   const guide = getGuide(slug)
   if (!guide) notFound()
   const others = GUIDES.filter(item => item.slug !== guide.slug)
-  const jsonLd = {
+  const articleLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: guide.title,
@@ -42,7 +43,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
 
   return (
     <PageShell>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(articleLd) }} />
       <PageIntro
         eyebrow="Guide"
         title={guide.title}

@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/server/db'
 import { bearer, handle, json, readJson } from '@/lib/server/http'
+import { limitApi } from '@/lib/server/rateLimit'
 import { authAgent, enforce, type EnforceBody } from '@/lib/server/service'
 
 export const dynamic = 'force-dynamic'
@@ -37,6 +38,7 @@ function toGate(body: EnforceBody): { status: number; body: GateBody } {
  */
 export async function POST(req: Request) {
   return handle(async () => {
+    limitApi(req, 'gate', 90, 60_000)
     const db = getDb()
     const auth = await authAgent(db, bearer(req))
     const body = await readJson(req)

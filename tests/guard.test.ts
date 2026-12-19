@@ -42,7 +42,15 @@ describe('browser guard, phone manifest, and connect modes', () => {
       'https://gemini.google.com/*',
       'https://grok.com/*',
     ])
-    expect(extensionManifest.host_permissions).toContain('https://aegistrust.digital/*')
+    expect(extensionManifest.host_permissions).toEqual([
+      'https://aegistrust.digital/*',
+      'https://chatgpt.com/*',
+      'https://chat.openai.com/*',
+      'https://claude.ai/*',
+      'https://gemini.google.com/*',
+      'https://grok.com/*',
+    ])
+    expect(extensionManifest).not.toHaveProperty('optional_host_permissions')
 
     const background = read('extension/background.js')
     const content = read('extension/content.js')
@@ -55,6 +63,8 @@ describe('browser guard, phone manifest, and connect modes', () => {
     expect(background).toContain('https://aegistrust.digital')
     expect(background).toContain('/api/v1/gate')
     expect(background).toContain('/api/hard-stop')
+    expect(content).not.toContain('innerHTML')
+    expect(content).toContain('textContent')
     expect(content).toContain('Allow Once')
     expect(content).toContain('AegisTrust Hard Stop')
     expect(popup).toContain('Test connection')

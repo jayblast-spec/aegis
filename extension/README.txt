@@ -6,4 +6,4 @@ AegisTrust Guard
 
 In My rules, add Chat and choose Allow, or Ask me first. Without that rule, every prompt is stopped.
 
-The optional server address defaults to https://aegistrust.digital.
+The extension only talks to https://aegistrust.digital.
