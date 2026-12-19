@@ -52,7 +52,7 @@ export function EveryoneHome() {
           <h1 className="mx-auto mt-8 max-w-4xl text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-display-lg lg:text-display-xl">
             The company that builds the AI cannot also be the <span className="accent">referee</span>.
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-body-lg text-ink-mute">
+          <p className="mx-auto mt-5 max-w-2xl text-body-lg font-bold text-black">
             OpenAI, Anthropic, Google, and xAI build ChatGPT, Claude, Gemini, and Grok. AegisTrust sits outside those companies, on your side, and only for assistants you connect. Set a rule like &ldquo;ask me before spending over $50&rdquo; or &ldquo;never delete my files.&rdquo;
           </p>
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -90,8 +90,14 @@ export function EveryoneHome() {
           label="Common questions"
           items={[
             {
-              q: 'My ChatGPT, Claude, Gemini, or Grok already talks to me directly. Why do I need Aegis in the middle?',
-              a: 'Because the company that builds the AI cannot grade its own homework. A silent model update, a hidden instruction inside an email or a webpage, or a tool call you never asked for happens inside that company\'s own loop. Most people also use more than one AI across chat, email, docs, and automations, and those products do not share one rulebook that you own. AegisTrust is the independent referee: it sits outside every AI company, reports only to you, gives you one Emergency Hard Stop across the assistants you connected, and writes each decision to an append-only receipt those companies cannot edit or delete. It does not intercept a chat unless that assistant is connected. Connecting takes about 2 minutes on the Connect AI page.',
+              q: 'Why put an independent referee between your AI and your accounts?',
+              a: (
+                <ul className="list-disc space-y-2 pl-5">
+                  <li><span className="font-semibold text-ink">Your rules, not theirs:</span> AI companies update models and defaults anytime. Your AegisTrust boundaries stay yours across every AI and automation you connect.</li>
+                  <li><span className="font-semibold text-ink">One Hard Stop across all your AIs:</span> Flip one switch to freeze emails, payments, and file deletes everywhere until you say go.</li>
+                  <li><span className="font-semibold text-ink">Proof you control:</span> Every allowed or blocked action gets a permanent receipt in History that no AI vendor can alter.</li>
+                </ul>
+              ),
             },
             {
               q: 'Does this control ChatGPT?',
