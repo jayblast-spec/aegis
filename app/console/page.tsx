@@ -184,7 +184,7 @@ export default function ConsolePage() {
                   <input id="owner-key" value={pasteKey} onChange={e => setPasteKey(e.target.value)} placeholder="aeg_own_… or aeg_apr_…" autoComplete="off" className="field font-mono" />
                 </div>
                 <button type="button" onClick={signIn} disabled={busy || !pasteKey.trim()} className="btn btn-secondary w-full">Sign in</button>
-                <p className="text-micro text-ink-mute">The key is kept in this browser&rsquo;s local storage until you sign out.</p>
+                <p className="text-micro text-ink-mute">Keep this key private. Sign out when you are done.</p>
               </div>
             </section>
           ) : (
@@ -223,7 +223,7 @@ export default function ConsolePage() {
               {!isApprover && <section className={`${panel} space-y-5`}>
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                   <h2 className={sectionTitle}><span className="for-everyone">Assistants</span><span className="for-developers">Agents</span></h2>
-                  <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newAgentName.trim(); if (!n) return; run(async () => { const r = await owner.createAgent(n); try { window.localStorage.setItem('aegis.agentKey', r.agentKey) } catch { /* local only */ } setRevealedAgentKey({ name: n, key: r.agentKey }); setNewAgentName(''); setEditing(r.agent.id) }, 'Agent registered. Set its policy below; until then every request is blocked.') }}>
+                  <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newAgentName.trim(); if (!n) return; run(async () => { const r = await owner.createAgent(n); setRevealedAgentKey({ name: n, key: r.agentKey }); setNewAgentName(''); setEditing(r.agent.id) }, 'Agent registered. Set its policy below; until then every request is blocked.') }}>
                     <label htmlFor="agent-name" className="sr-only">Agent name</label>
                     <input id="agent-name" value={newAgentName} onChange={e => setNewAgentName(e.target.value)} placeholder="Assistant name" maxLength={80} className="field min-h-11" />
                     <button disabled={busy || !newAgentName.trim()} className="btn btn-primary min-h-11"><span className="for-everyone">Add</span><span className="for-developers">Register</span></button>

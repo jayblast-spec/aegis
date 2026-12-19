@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { PageShell } from '../components/PageShell'
 
-const AGENT_KEY = 'aegis.agentKey'
-const OWNER_KEY = 'aegis.ownerKey'
 const CANONICAL = 'https://aegistrust.digital'
 
 type Tab = 'claude' | 'cursor' | 'grok'
@@ -25,12 +23,13 @@ export function ConnectKit() {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ decision: string; reason: string; receiptId: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [showKey, setShowKey] = useState(false)
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(AGENT_KEY)
-      if (stored) setKey(stored)
-    } catch {
-      /* private mode */
+    const clear = () => setKey('')
+    window.addEventListener('pagehide', clear)
+    return () => {
+      window.removeEventListener('pagehide', clear)
+      clear()
     }
   }, [])
 
@@ -60,7 +59,6 @@ export function ConnectKit() {
     try {
       const assistantKey = key.trim()
       if (!assistantKey.startsWith('aeg_agt_')) throw new Error('Paste the assistant key that starts with aeg_agt_. The sign-in key cannot call the gate.')
-      try { window.localStorage.setItem(AGENT_KEY, assistantKey) } catch { /* local only */ }
       const res = await fetch('/api/v1/gate', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${assistantKey}` },
@@ -83,7 +81,7 @@ export function ConnectKit() {
           <span className="eyebrow">Connect AI</span>
           <h1 className="mt-5 max-w-3xl text-display-lg text-ink md:text-display-xl">Connect an assistant in about 2 minutes.</h1>
           <p className="mt-5 max-w-3xl text-body-lg text-ink-mute">
-            AegisTrust does not watch ChatGPT, Claude, Gemini, or Grok on its own. It answers only when that assistant, or an automation you set up, calls the gate before it acts. Create an assistant key in My rules, then paste it here. The key stays in this browser.
+            AegisTrust does not watch ChatGPT, Claude, Gemini, or Grok on its own. It answers only when that assistant, or an automation you set up, calls the gate before it acts. Create an assistant key in My rules, then paste it here.
           </p>
           <p className="mt-4">
             <Link href="/console" className="link">Open My rules to create an assistant key</Link>
@@ -93,9 +91,14 @@ export function ConnectKit() {
 
       <section className="border-b border-hairline bg-canvas-soft">
         <div className="container-page space-y-4 py-10">
-          <label htmlFor="assistant-key" className="block text-sm font-medium text-ink">Assistant key (optional, stored only in this browser)</label>
-          <input id="assistant-key" value={key} onChange={e => setKey(e.target.value)} placeholder="aeg_agt_..." autoComplete="off" className="field min-h-11 font-mono" />
-          <p className="text-sm text-ink-mute">This is the key shown once when you add an assistant. It is not the sign-in key. Nothing on this page sends the key anywhere except the live test below, which calls this site&apos;s own gate.</p>
+          <label htmlFor="assistant-key" className="block text-sm font-medium text-ink">Assistant key (optional)</label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input id="assistant-key" type={showKey ? 'text' : 'password'} value={key} onChange={e => setKey(e.target.value)} placeholder="aeg_agt_..." autoComplete="off" className="field min-h-11 flex-1 font-mono" />
+            <button type="button" className="btn btn-secondary min-h-11" onClick={() => setShowKey(open => !open)} aria-pressed={showKey}>
+              {showKey ? 'Hide' : 'Show'}
+            </button>
+          </div>
+          <p className="text-sm text-ink-mute">Paste your key to test live or fill the snippets below. Cleared when you leave this page.</p>
           <button type="button" onClick={testLive} disabled={busy} className="btn btn-primary btn-lg min-h-11 w-full sm:w-auto">Test My Connection Live</button>
           {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
           {result && (
@@ -175,7 +178,7 @@ Content-Type: application/json
 
 ${webhook}`}</code></pre>
           <button type="button" className="btn btn-secondary min-h-11" onClick={() => copy('hook', `POST ${gateUrl}\nAuthorization: Bearer ${shownKey}\nContent-Type: application/json\n\n${webhook}`)}>{copied === 'hook' ? 'Copied' : 'Copy webhook template'}</button>
-          <p className="text-sm text-ink-mute">A signed-in owner key is stored as {OWNER_KEY} for My rules. The gate itself needs the assistant key.</p>
+          <p className="text-sm text-ink-mute">The gate needs the assistant key, not the sign-in key.</p>
         </div>
       </section>
     </PageShell>
