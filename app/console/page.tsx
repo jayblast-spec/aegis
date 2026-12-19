@@ -9,6 +9,7 @@ import { DecisionTable } from '../components/DecisionTable'
 import { CONNECT_APPS, safeStartUrl } from '../lib/connectApps'
 import { FriendlyPolicyEditor } from './FriendlyPolicyEditor'
 import { downloadSignInKey } from '../lib/downloadKey'
+import { HardStopCard } from './HardStopCard'
 
 const OWNER_KEY_STORAGE = 'aegis.ownerKey'
 const panel = 'card p-5 sm:p-6'
@@ -157,6 +158,8 @@ export default function ConsolePage() {
 
       <div className="bg-canvas-soft">
         <div className="container-page max-w-6xl space-y-6 py-10 md:py-12">
+          <HardStopCard ownerKey={ownerKey} />
+
           <div aria-live="polite" className="min-h-[1.5rem]">
             {message && (
               <p className={`rounded-md border px-3 py-2 text-sm ${message.tone === 'ok' ? 'border-emerald-200 bg-brand-tint text-brand-text' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>{message.text}</p>
@@ -220,7 +223,7 @@ export default function ConsolePage() {
               {!isApprover && <section className={`${panel} space-y-5`}>
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                   <h2 className={sectionTitle}><span className="for-everyone">Assistants</span><span className="for-developers">Agents</span></h2>
-                  <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newAgentName.trim(); if (!n) return; run(async () => { const r = await owner.createAgent(n); setRevealedAgentKey({ name: n, key: r.agentKey }); setNewAgentName(''); setEditing(r.agent.id) }, 'Agent registered. Set its policy below; until then every request is blocked.') }}>
+                  <form className="flex gap-2" onSubmit={e => { e.preventDefault(); const n = newAgentName.trim(); if (!n) return; run(async () => { const r = await owner.createAgent(n); try { window.localStorage.setItem('aegis.agentKey', r.agentKey) } catch { /* local only */ } setRevealedAgentKey({ name: n, key: r.agentKey }); setNewAgentName(''); setEditing(r.agent.id) }, 'Agent registered. Set its policy below; until then every request is blocked.') }}>
                     <label htmlFor="agent-name" className="sr-only">Agent name</label>
                     <input id="agent-name" value={newAgentName} onChange={e => setNewAgentName(e.target.value)} placeholder="Assistant name" maxLength={80} className="field min-h-11" />
                     <button disabled={busy || !newAgentName.trim()} className="btn btn-primary min-h-11"><span className="for-everyone">Add</span><span className="for-developers">Register</span></button>
@@ -328,7 +331,7 @@ export default function ConsolePage() {
           )}
 
           <p className="text-micro text-ink-mute">
-            New to AegisTrust? Try rules and approvals first in the <Link href="/sandbox" className="link">sandbox</Link>, no account needed.
+            New to AegisTrust? Try rules first in the <Link href="/sandbox" className="link">practice room</Link>, then <Link href="/connect" className="link">connect an assistant</Link>. No account needed for the practice room.
           </p>
         </div>
       </div>

@@ -46,7 +46,7 @@ function DecisionCards({ rows }: { rows: DecisionLogEntry[] }) {
   return (
     <ul className="space-y-3">
       {rows.map(row => (
-        <li key={row.id} className="rounded-md border border-hairline p-4">
+        <li key={row.id} id={`receipt-${row.id}`} className="rounded-md border border-hairline p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={`rounded-xs border px-2 py-1 text-sm font-medium ${row.decision ? decisionTone[row.decision] ?? 'text-ink-mute' : 'text-ink-mute'}`}>
               {plainDecision(row.decision)}
@@ -62,7 +62,7 @@ function DecisionCards({ rows }: { rows: DecisionLogEntry[] }) {
           </p>
           <details className="mt-2">
             <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-mute">Technical details</summary>
-            <p className="pb-2 text-sm text-ink-mute">{row.eventType} · {row.actorType} · {row.reason}</p>
+            <p className="pb-2 text-sm text-ink-mute">Receipt {row.id} · {row.eventType} · {row.actorType} · {row.reason}</p>
           </details>
         </li>
       ))}

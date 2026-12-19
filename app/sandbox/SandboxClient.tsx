@@ -256,11 +256,14 @@ export function SandboxClient() {
         await owner.setPolicy(agentId, sandboxPolicy(scopes, approvalTrigger, spending))
       }
       const req = storyToRequest(action)
-      setLog(l => [...l, { text: `[${t}] ${currentAgent.label} → POST /api/enforce "${action.label}"`, tone: 'muted' }])
-      const result = await new AegisAgent(agentKey).enforce(req)
+      setLog(l => [...l, { text: `[${t}] ${currentAgent.label} → POST /api/v1/gate "${action.label}"`, tone: 'muted' }])
+      const gateRes = await fetch('/api/v1/gate', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${agentKey}` }, body: JSON.stringify(req) })
+      const gateBody = await gateRes.json()
+      if (!gateBody.decision) throw new Error(gateBody.error || 'gate failed')
+      const result = { reason: gateBody.reason as string, pendingActionId: gateBody.pendingActionId as string | undefined, decision: { decision: gateBody.decision === 'ALLOW' ? 'ALLOWED' : gateBody.decision === 'ESCALATE' ? 'REQUIRES_APPROVAL' : 'BLOCKED' } }
       const verdict = result.decision.decision
       if (verdict === 'ALLOWED') {
-        setLog(l => [...l, { text: `[${t}] 200 ALLOWED: ${result.reason}`, tone: 'ok' }])
+        setLog(l => [...l, { text: `[${t}] ALLOW: ${result.reason} receipt ${gateBody.receiptId}`, tone: 'ok' }])
         setBanner({ text: `Allowed: ${action.label}`, tone: 'ok' })
         setVerdict({
           tone: 'allowed',
@@ -273,7 +276,7 @@ export function SandboxClient() {
       } else if (verdict === 'REQUIRES_APPROVAL' && result.pendingActionId) {
         const pendingId = result.pendingActionId
         setHeld({ actionId: pendingId, agentKey, req })
-        setLog(l => [...l, { text: `[${t}] 202 HELD: ${result.reason} Pending action ${pendingId.slice(0, 8)}… queued for you.`, tone: 'warn' }])
+        setLog(l => [...l, { text: `[${t}] ESCALATE: ${result.reason} Pending action ${pendingId.slice(0, 8)}… queued for you. Receipt ${gateBody.receiptId}`, tone: 'warn' }])
         setBanner({ text: 'Held for your approval', tone: 'warn' })
         setApproval({ open: true, desc: `${currentAgent.label} requested "${action.label}" ($${(req.cost ?? 0).toFixed(2)}). The server is holding it until you decide.` })
         setVerdict({
@@ -285,7 +288,7 @@ export function SandboxClient() {
           raw: result.reason,
         })
       } else {
-        setLog(l => [...l, { text: `[${t}] 403 BLOCKED: ${result.reason}`, tone: 'danger' }])
+        setLog(l => [...l, { text: `[${t}] DENY: ${result.reason} receipt ${gateBody.receiptId}`, tone: 'danger' }])
         setBanner({ text: `Blocked: ${action.label}`, tone: 'danger' })
         setVerdict({
           tone: 'stopped',

@@ -68,12 +68,12 @@ export function SiteHeader() {
 }
 
 const EVERYONE_FOOTER: { title: string; links: [string, string][] }[] = [
-  { title: 'Product', links: [['/sandbox', 'Try it'], ['/console', 'My rules'], ['/ledger', 'History']] },
+  { title: 'Product', links: [['/sandbox', 'Try it'], ['/connect', 'Connect AI'], ['/console', 'My rules'], ['/ledger', 'History']] },
   { title: 'Learn', links: [['/platform', 'How it works'], ['/guides', 'Guides'], ['/#faq', 'Common questions']] },
 ]
 
 const DEVELOPER_FOOTER: { title: string; links: [string, string][] }[] = [
-  { title: 'Product', links: [['/sandbox', 'Sandbox'], ['/console', 'Owner console'], ['/ledger', 'Action Ledger'], ['/test', 'Live test']] },
+  { title: 'Product', links: [['/sandbox', 'Sandbox'], ['/connect', 'Connect AI'], ['/console', 'Owner console'], ['/ledger', 'Action Ledger'], ['/test', 'Live test']] },
   { title: 'Learn', links: [['/platform', 'Platform'], ['/thesis', 'Thesis'], ['/neutrality', 'Neutrality'], ['/guides', 'Guides']] },
   {
     title: 'Compare',

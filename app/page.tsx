@@ -7,7 +7,7 @@ import { DeveloperHome } from './components/home/DeveloperHome'
 
 export const metadata: Metadata = {
   title: 'AegisTrust: let AI work inside rules you set',
-  description: 'Set simple rules for AI assistants that connect to AegisTrust, such as ask me before spending over $50 or never delete my files. Try it free, no sign-up. AegisTrust does not control ChatGPT or Gemini on its own.',
+  description: 'OpenAI, Anthropic, Google, and xAI build the AI, so they cannot also be the referee. AegisTrust is the independent rulebook for assistants you connect. It does not intercept ChatGPT, Claude, Gemini, or Grok on its own.',
   alternates: { canonical: SITE_URL },
 }
 

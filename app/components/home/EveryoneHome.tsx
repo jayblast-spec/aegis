@@ -49,20 +49,23 @@ export function EveryoneHome() {
             alt=""
             className="mx-auto h-20 w-20 rounded-2xl shadow-[0_16px_40px_-18px_rgba(4,120,87,0.55)] ring-1 ring-black/10"
           />
-          <h1 className="mx-auto mt-8 max-w-3xl text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-display-lg lg:text-display-xl">
-            Let AI do the work. You <span className="accent">decide</span> what it is allowed to do.
+          <h1 className="mx-auto mt-8 max-w-4xl text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-display-lg lg:text-display-xl">
+            The company that builds the AI cannot also be the <span className="accent">referee</span>.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-body-lg text-ink-mute">
-            Set a simple rule, like &ldquo;ask me before spending over $50&rdquo; or &ldquo;never delete my files.&rdquo; Then see what would happen before anything is real.
+            OpenAI, Anthropic, Google, and xAI build ChatGPT, Claude, Gemini, and Grok. AegisTrust sits outside those companies, on your side, and only for assistants you connect. Set a rule like &ldquo;ask me before spending over $50&rdquo; or &ldquo;never delete my files.&rdquo;
           </p>
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <Link href="/sandbox" className="btn btn-primary btn-lg min-h-11 w-full sm:w-auto">
+            <Link href="/connect" className="btn btn-primary btn-lg min-h-11 w-full sm:w-auto">
+              Connect AI
+            </Link>
+            <Link href="/sandbox" className="btn btn-secondary btn-lg min-h-11 w-full sm:w-auto">
               Try it free, no sign-up
             </Link>
-            <Link href="#how" className="btn btn-secondary btn-lg min-h-11 w-full sm:w-auto">
-              How it works
-            </Link>
           </div>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-ink-mute">
+            Connecting takes about 2 minutes. AegisTrust does not step into a chat unless that assistant is set up to ask first.
+          </p>
           <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-ink-mute">
             AegisTrust is an early build. It has not been externally audited.
           </p>
@@ -87,8 +90,12 @@ export function EveryoneHome() {
           label="Common questions"
           items={[
             {
+              q: 'My ChatGPT, Claude, Gemini, or Grok already talks to me directly. Why do I need Aegis in the middle?',
+              a: 'Because the company that builds the AI cannot grade its own homework. A silent model update, a hidden instruction inside an email or a webpage, or a tool call you never asked for happens inside that company\'s own loop. Most people also use more than one AI across chat, email, docs, and automations, and those products do not share one rulebook that you own. AegisTrust is the independent referee: it sits outside every AI company, reports only to you, gives you one Emergency Hard Stop across the assistants you connected, and writes each decision to an append-only receipt those companies cannot edit or delete. It does not intercept a chat unless that assistant is connected. Connecting takes about 2 minutes on the Connect AI page.',
+            },
+            {
               q: 'Does this control ChatGPT?',
-              a: 'No. AegisTrust does not sit inside ChatGPT, Gemini, or other assistants and stop them on its own. It protects apps and AI assistants that connect to AegisTrust, such as FloodOS. The names in the practice room are sample assistants, so you can see a decision before a real app connects.',
+              a: 'No. AegisTrust does not sit inside ChatGPT, Claude, Gemini, Grok, or other assistants and stop them on its own. It answers apps and assistants that connect to AegisTrust, such as FloodOS, or that you connect from the Connect AI page. The names in the practice room are sample assistants.',
             },
             {
               q: 'Do I need to code?',
@@ -116,7 +123,8 @@ export function EveryoneHome() {
             ))}
           </ol>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/sandbox" className="btn btn-primary btn-lg min-h-11 w-full sm:w-auto">Try it free, no sign-up</Link>
+            <Link href="/connect" className="btn btn-primary btn-lg min-h-11 w-full sm:w-auto">Connect AI</Link>
+            <Link href="/sandbox" className="btn btn-secondary btn-lg min-h-11 w-full sm:w-auto">Try it free, no sign-up</Link>
             <Link href="/guides" className="btn btn-secondary btn-lg min-h-11 w-full sm:w-auto">Read the guides</Link>
           </div>
         </div>

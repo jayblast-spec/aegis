@@ -41,7 +41,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'What this does not do',
         paragraphs: [
-          'AegisTrust does not sit inside ChatGPT, Gemini, or any other assistant and block their buttons. It answers apps and assistants that connect to AegisTrust, such as FloodOS. If the product never calls AegisTrust, these rules are not in the path.',
+          'OpenAI, Anthropic, Google, and xAI build the assistant, so they cannot also be the referee between that assistant and you. AegisTrust does not sit inside ChatGPT, Claude, Gemini, or Grok and block their buttons. It answers apps and assistants that connect to AegisTrust, such as FloodOS, or that you connect from the Connect AI page. If the product never calls AegisTrust, these rules are not in the path.',
           'The practice room on this site uses sample assistants. Nothing is paid. It is there so you can see Allowed, Needs your OK, and Stopped before you connect a real app.',
         ],
       },
@@ -79,7 +79,7 @@ export const GUIDES: Guide[] = [
         heading: 'Keep the history, and stay honest about the limit',
         paragraphs: [
           'When something goes wrong, the useful question is “what did it ask, and who said yes?” History on this site is that record for apps that connect to AegisTrust. It is append-only: new lines can be added, and old lines are not edited.',
-          'This checklist does not replace your judgment, and it does not watch assistants that never connect. AegisTrust is an early build and has not been externally audited. Try the shop setup in the practice room, then save the same choices under My rules when a real app connects.',
+          'This checklist does not replace your judgment, and it does not watch assistants that never connect. The company that sells the AI cannot be the referee for its own tool calls. AegisTrust is an early build and has not been externally audited. Try the shop setup in the practice room, then connect the real assistant from the Connect AI page. That takes about 2 minutes once you have an assistant key.',
         ],
       },
     ],
@@ -115,7 +115,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'The honest limit',
         paragraphs: [
-          'AegisTrust sees the action a connected app sends. It does not read your inbox on its own, and it does not intercept ChatGPT, Gemini, or other assistants unless that product calls AegisTrust. A scam can still fool a person who clicks yes. The hold exists so a person gets that chance.',
+          'AegisTrust sees the action a connected app sends. It does not read your inbox on its own, and it does not intercept ChatGPT, Claude, Gemini, or Grok unless that product calls AegisTrust. The vendor cannot be the referee for a hidden instruction inside its own loop. A scam can still fool a person who clicks yes. The hold exists so a person gets that chance. Connect the assistant from the Connect AI page if it can call out before it acts.',
           'The practice story uses a sample assistant. It tries to send a customer list to an unknown site. With the everyday rules, that request is stopped. Nothing is sent.',
         ],
       },

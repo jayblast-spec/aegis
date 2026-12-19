@@ -75,6 +75,9 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             <Link href="/console" className="btn btn-secondary btn-lg min-h-11 w-full sm:w-auto">
               Save my own rules
             </Link>
+            <Link href="/connect" className="btn btn-secondary btn-lg min-h-11 w-full sm:w-auto">
+              Connect AI
+            </Link>
           </div>
           <p className="text-sm text-ink-mute">
             AegisTrust is an early build and has not been externally audited. The practice room uses sample assistants. It does not connect to ChatGPT or Gemini by itself.

@@ -5,7 +5,7 @@ import { PageShell, PageIntro, NextStep, Eyebrow } from '../components/PageShell
 import { PlainWords, Steps, Example, Faq } from '../components/Explain'
 
 export const metadata: Metadata = {
-  title: 'Platform — Four pillars of agent trust | AegisTrust',
+  title: 'Platform: Four pillars of agent trust | AegisTrust',
   description: 'How AegisTrust keeps AI agents inside your rules: what they may do, how far they may go, who must approve, and a kill switch. Explained in plain language.',
   alternates: { canonical: `${SITE_URL}/platform` },
 }

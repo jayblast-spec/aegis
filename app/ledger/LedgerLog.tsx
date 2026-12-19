@@ -16,11 +16,14 @@ export function LedgerLog() {
   const [loading, setLoading] = useState(false)
 
   const refresh = useCallback(async () => {
-    const s = loadSandbox()
-    if (!s) return
+    let ownerKey: string | null = null
+    try { ownerKey = window.localStorage.getItem('aegis.ownerKey') } catch { ownerKey = null }
+    const sandbox = loadSandbox()
+    const key = ownerKey && !ownerKey.startsWith('aeg_apr_') ? ownerKey : sandbox?.ownerKey
+    if (!key) return
     setLoading(true)
     try {
-      const owner = new AegisOwner(s.ownerKey)
+      const owner = new AegisOwner(key)
       const [log, agents] = await Promise.all([owner.decisions({ limit: 30 }), owner.listAgents()])
       setRows(log)
       setRevoked(agents.length > 0 && !agents.some(a => a.status === 'active'))
@@ -35,6 +38,12 @@ export function LedgerLog() {
   useEffect(() => {
     refresh()
   }, [refresh])
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('receipt')
+    if (!id || rows.length === 0) return
+    document.getElementById(`receipt-${id}`)?.scrollIntoView({ block: 'center' })
+  }, [rows])
 
   return (
     <ServerLogPanel

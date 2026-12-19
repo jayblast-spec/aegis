@@ -38,6 +38,7 @@ export function plainActor(actorType: string): string {
 /** A short reason for a refusal, based on the server text, without quoting the protocol. */
 export function plainBlockedReason(reason: string): string {
   const text = reason.toLowerCase()
+  if (text.includes('hard stop')) return 'Emergency Hard Stop is on, so every connected action is blocked until you resume.'
   if (text.includes('revok')) return 'This assistant is stopped, so the request was refused.'
   if (text.includes('per-action cap') || text.includes('exceeds per-action')) return 'This costs more than the limit for a single action.'
   if (text.includes('window')) return 'This would go over the spending limit for the time window.'

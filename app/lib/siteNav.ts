@@ -3,6 +3,7 @@ export type NavLink = { href: string; label: string }
 /** Everyday labels. Developer labels stay available behind For Developers. */
 export const EVERYONE_NAV: NavLink[] = [
   { href: '/sandbox', label: 'Try it' },
+  { href: '/connect', label: 'Connect AI' },
   { href: '/console', label: 'My rules' },
   { href: '/ledger', label: 'History' },
   { href: '/platform', label: 'How it works' },
@@ -20,6 +21,7 @@ export const NAV_LINKS: NavLink[] = [
 ]
 
 export const DEVELOPER_EXTRA: NavLink[] = [
+  { href: '/connect', label: 'Connect AI' },
   { href: '/console', label: 'Console' },
   { href: '/test', label: 'Test' },
 ]
